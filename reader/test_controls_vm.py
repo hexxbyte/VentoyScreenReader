@@ -1,8 +1,9 @@
-"""Stop and volume keys, and choosing between several sound outputs, in QEMU.
+"""Stop, volume and speed keys, and choosing between several sound outputs, in
+QEMU.
 
 keys:   one sound card, PS/2 or USB keyboard. Control must stop speech, '-' and
-        '=' must change the volume (checked in the recording), and the arrows
-        must still move through the menu.
+        '=' must change the volume (checked in the recording), '9' and '0' must
+        change the speed, and the arrows must still move through the menu.
 cards:  three virtual sound cards, two of them sharing one controller, each
         recorded to its own file. Each must be offered with the speaker first,
         and after Enter the menu must be heard only on the chosen one.
@@ -80,6 +81,29 @@ def keys_test(label, devices):
         for i in range(12):
             key('equal', 0.4)
         time.sleep(4)
+        # Speed: the menu is on 'b two'. Hear it again at each speed.
+        step('faster1', '0', 5)
+        step('faster2', '0', 5)
+        step('fast_other', 'down', 5)
+        step('fast_name', 'up', 5)
+        for n in range(1, 5):
+            step(f'slower{n}', '9', 5)
+        step('slow_other', 'down', 5)
+        step('slow_name', 'up', 5)
+        step('back1', '0', 5)
+        step('back2', '0', 5)
+        step('normal_other', 'down', 5)
+        step('normal_name', 'up', 5)
+        lines = len(read_log())
+        for i in range(12):          # the speed stops at both ends
+            key('0', 0.4)
+        time.sleep(4)
+        marks['fastest'] = (read_log()[lines:], 0, 0)
+        lines = len(read_log())
+        for i in range(12):
+            key('9', 0.4)
+        time.sleep(4)
+        marks['slowest'] = (read_log()[lines:], 0, 0)
 
     log = reader.boot(plan, devices=devices)
     shutil.copy(wav, os.path.join(reader.OUT, f'keys-{label}.wav'))
@@ -90,7 +114,7 @@ def keys_test(label, devices):
 
     def said(name):
         return [l for l in marks[name][0]
-                if re.match(r'READER: (highlight|announce|volume|stop key)', l)]
+                if re.match(r'READER: (highlight|announce|volume|speed|stop key)', l)]
 
     check(f'down speaks the entry: {said("down")}',
           any('highlight b two' in l for l in said('down')))
@@ -124,6 +148,34 @@ def keys_test(label, devices):
     check(f'volume limits: lowest {min(low)}, highest {max(volumes)}, '
           f'last {volumes[-1]}', min(low) == 1 and max(volumes) == 10 and
           volumes[-1] == 10)
+
+    def speeds(*names):
+        return [int(l.rsplit(' ', 1)[1]) for n in names
+                for l in marks[n][0] if l.startswith('READER: speed ')]
+
+    def length(name):
+        """Samples of speech generated for 'b two' during this step."""
+        found = [int(m[1]) for l in marks[name][0] if (m := re.match(
+            r'READER: generated samples=(\d+) hash=\d+ text=b two$', l))]
+        return found[-1] if found else 0
+
+    steps = ('faster1', 'faster2', 'slower1', 'slower2', 'slower3', 'slower4',
+             'back1', 'back2')
+    check(f'9 and 0 set the speed {speeds(*steps)}',
+          speeds(*steps) == [4, 5, 4, 3, 2, 1, 2, 3])
+    check('speed keys do not reach the menu',
+          not any('highlight' in l for n in steps for l in marks[n][0]))
+    fast, slow, normal, first = (length(n) for n in
+                                 ('fast_name', 'slow_name', 'normal_name', 'after'))
+    check(f'the name is shorter when faster and longer when slower '
+          f'(samples: speed 5 {fast}, 3 {normal}, 1 {slow})',
+          0 < fast < normal < slow)
+    check(f'back at speed 3 it is as long as before ({first} then {normal})',
+          first == normal)
+    top, bottom = speeds('fastest'), speeds('slowest')
+    check(f'speed limits: highest {max(top)}, lowest {min(bottom)}',
+          max(top) == 10 and top[-1] == 10 and
+          min(bottom) == 1 and bottom[-1] == 1)
 
 
 # QEMU codecs: hda-output is line out, hda-micro has a speaker. The first two

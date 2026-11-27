@@ -9,7 +9,8 @@
  * in short slices and plays it in the background. A new highlight cancels
  * both. If speech cannot start, Ventoy is started anyway.
  *
- * Keys: Control stops speech. '-' is quieter and '=' is louder.
+ * Keys: Control stops speech. '-' is quieter and '=' is louder. '9' is slower
+ * and '0' is faster.
  *
  * Builds with -DREADER_DEBUG log progress to I/O port 0xE9 (QEMU debug
  * console). Release builds do not touch that port. */
@@ -178,9 +179,12 @@ static EFI_GUID input_ex_guid =
 #define HINT_AFTER_MS 20000
 
 #define ARENA_BYTES 2500000
-#define MAX_SPEECH (16000 * 90)
+/* The longest screen, Help, takes about 71 s at normal speed and longer when
+ * slowed down. */
+#define MAX_SPEECH (16000 * 130)
 #define TAIL_16K 1600
 #define TEXT_BYTES MSG_BYTES
+#define RATE_TAG_BYTES 32
 /* A screen with no highlighted line is read once its text stops changing. */
 #define QUIET_MS 800
 /* Silence after each phrase, a little more than AudioDxe's 512 KB ring. */
@@ -215,6 +219,10 @@ static unsigned long long output_mask = 1;
 static struct { AUDIO_IO *io; UINTN port; int device; } outputs[MAX_OUTPUTS];
 static UINTN output_count;
 static int volume = VOLUME_DEFAULT;
+static int speech_rate = RATE_DEFAULT;
+static int rate_changed; /* a speed key has been used */
+/* What Pico is given: 'wanted', with the speed in front once that matters. */
+static char fed[RATE_TAG_BYTES + TEXT_BYTES];
 static SIMPLE_IN *simple_in;
 static INPUT_EX *input_ex;
 static EFI_STATUS (*original_read)(SIMPLE_IN *, INPUT_KEY *);
@@ -282,6 +290,37 @@ static void request(const char *text)
     wanted[i] = 0;
     pending = 1;
     asked_at = cycles();
+}
+
+static void append(char *to, UINTN room, const char *from)
+{
+    UINTN n = strlen(to);
+    while (*from && n + 1 < room) to[n++] = *from++;
+    to[n] = 0;
+}
+
+static void append_number(char *to, UINTN room, UINTN v)
+{
+    char digits[24];
+    int i = 23;
+    digits[i] = 0;
+    do { digits[--i] = (char)('0' + v % 10); v /= 10; } while (v);
+    append(to, room, digits + i);
+}
+
+/* Pico keeps a speed until it is given another, so after the first speed key
+ * every phrase says which to use, normal speed included. The tag is left open
+ * on purpose: closing it adds a pause and slows the end of the phrase. Menu
+ * text cannot add tags, because '<' is removed from it. */
+static void prepare_text(void)
+{
+    fed[0] = 0;
+    if (rate_changed) {
+        append(fed, sizeof(fed), "<speed level=\"");
+        append_number(fed, sizeof(fed), (UINTN)rate_percent[speech_rate]);
+        append(fed, sizeof(fed), "\">");
+    }
+    append(fed, sizeof(fed), wanted);
 }
 
 static void on_highlight(size_t row, size_t attr, const hl_char *text)
@@ -421,7 +460,8 @@ static void tick(EFI_EVENT event, void *context)
         generating = 1;
         spoken = 0;
         text_sent = 0;
-        for (text_left = 1; wanted[text_left - 1]; text_left++) {}
+        prepare_text();
+        for (text_left = 1; fed[text_left - 1]; text_left++) {}
     }
     while (generating && cycles() - start < SLICE_MS * ticks_per_ms) {
         short chunk[256];
@@ -429,7 +469,7 @@ static void tick(EFI_EVENT event, void *context)
         pico_Status status;
         int n;
         if (text_left) {
-            if (pico_putTextUtf8(engine, (const pico_Char *)wanted + text_sent,
+            if (pico_putTextUtf8(engine, (const pico_Char *)fed + text_sent,
                                  (pico_Int16)text_left, &sent)) goto broken;
             text_sent += (UINTN)sent;
             text_left -= (UINTN)sent;
@@ -537,6 +577,22 @@ static void change_volume(int step)
     say_now(text);
 }
 
+static void change_rate(int step)
+{
+    char text[16];
+    int level = speech_rate + step;
+    if (level < RATE_MIN) level = RATE_MIN;
+    if (level > RATE_MAX) level = RATE_MAX;
+    speech_rate = level;
+    rate_changed = 1;
+    text[0] = 0;
+    append(text, sizeof(text), "Speed ");
+    append_number(text, sizeof(text), (UINTN)level);
+    append(text, sizeof(text), ".");
+    log_line("READER: speed ", (UINTN)level);
+    say_now(text);
+}
+
 static void stop_speaking(void)
 {
     UINTN old = bs->RaiseTPL(TPL_CALLBACK);
@@ -554,6 +610,8 @@ static int reader_key(const KEY_DATA *data)
     case KEY_STOP: stop_speaking(); return 0;
     case KEY_VOLUME_UP: change_volume(1); return 0;
     case KEY_VOLUME_DOWN: change_volume(-1); return 0;
+    case KEY_FASTER: change_rate(1); return 0;
+    case KEY_SLOWER: change_rate(-1); return 0;
     default: return 0;
     }
 }
@@ -643,22 +701,6 @@ static const char *device_name(int device)
                                   "digital output", "microphone",
                                   "H D M I", "other output"};
     return device >= 0 && device < 7 ? names[device] : "unknown output";
-}
-
-static void append(char *to, UINTN room, const char *from)
-{
-    UINTN n = strlen(to);
-    while (*from && n + 1 < room) to[n++] = *from++;
-    to[n] = 0;
-}
-
-static void append_number(char *to, UINTN room, UINTN v)
-{
-    char digits[24];
-    int i = 23;
-    digits[i] = 0;
-    do { digits[--i] = (char)('0' + v % 10); v /= 10; } while (v);
-    append(to, room, digits + i);
 }
 
 /* Has everything asked for been spoken (or stopped)? Playback "finishes" only

@@ -61,10 +61,15 @@ again. This works if you did not change the computer's usual boot order.
 - Minus: quieter.
 - Equals or plus: louder. There are ten levels. The start level is 7.
   The volume is not remembered after restarting.
+- 9: speak more slowly.
+- 0: speak faster. There are ten speeds. The start speed is 3, which is the
+  voice's normal speed. Speed 1 is the slowest and speed 10 is the fastest.
+  The speed is not remembered after restarting.
 - All other keys work as usual in Ventoy.
 
-Because minus, equals and plus are used for volume, you cannot type them on
-boot screens while the reader is running. There is no repeat key yet.
+Because minus, equals, plus, 9 and 0 are used by the reader, you cannot type
+them on boot screens while it is running. This includes 9 and 0 on a number
+pad. There is no repeat key yet.
 
 
 ## Things to know

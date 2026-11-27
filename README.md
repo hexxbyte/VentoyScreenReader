@@ -131,7 +131,7 @@ Then, from the `reader` folder:
 |---|---|---|
 | `test_installer.py` | Installer and uninstaller, using folders | Built package, Ventoy |
 | `test_release.py` | The packaged reader | Built package, Ventoy, QEMU |
-| `test_controls_vm.py keys cards` | Stop and volume keys, sound output selection | Ventoy, QEMU |
+| `test_controls_vm.py keys cards` | Stop, volume and speed keys, sound output selection | Ventoy, QEMU |
 | `test_boot.py` | Starting Alpine Linux | Ventoy, QEMU, Alpine image |
 | `test_textmode.py` | Switching to text mode | Ventoy, QEMU |
 | `test_long.py` | Long names and rapid key presses | Ventoy, QEMU |
