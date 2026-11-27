@@ -148,9 +148,9 @@ struct INPUT_EX {
 #define GAIN_DB 0 /* the volume keys scale the samples instead */
 
 /* Output choice: each is announced, then there is this long to press Enter.
- * After the last round the reader picks one itself, so booting never hangs. */
+ * Each is offered once; if none is chosen the reader picks one itself, so
+ * booting never hangs. */
 #define CHOICE_WAIT_MS 5000
-#define CHOICE_ROUNDS 3
 #define MAX_OUTPUTS 32
 #define DEVICE_SPEAKER 1
 
@@ -672,7 +672,7 @@ static int speech_over(void)
 /* Announces each sound output in turn until Enter is pressed. */
 static void choose_output(void)
 {
-    UINTN index = 0, round = 0, i, speakers = 0;
+    UINTN index, i, speakers = 0;
     KEY_DATA data;
 
     /* Speakers first; otherwise keep the order the driver reported. */
@@ -697,7 +697,7 @@ static void choose_output(void)
     st->ConOut->OutputString(st->ConOut,
         L"Screen reader: press Enter when you hear the sound output to use.\r\n");
 
-    while (round < CHOICE_ROUNDS) {
+    for (index = 0; index < output_count; index++) {
         char text[200];
         UINTN quiet_since = 0;
         use_output(index);
@@ -733,10 +733,6 @@ static void choose_output(void)
             UINTN old = bs->RaiseTPL(TPL_CALLBACK);
             silence();
             bs->RestoreTPL(old);
-        }
-        if (++index == output_count) {
-            index = 0;
-            round++;
         }
     }
 

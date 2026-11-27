@@ -45,9 +45,9 @@ Start from the USB drive, usually through the computer's boot menu key.
 
 If the computer has more than one sound output, each one is announced in turn,
 speakers first. When you hear the one you want, press Enter. The next output
-starts five seconds after the speech ends. After three rounds with no choice,
-the first output offered is used and Ventoy starts. You are asked every time.
-With only one output, there is no question.
+starts five seconds after the speech ends. Each output is announced once. If
+you do not choose one, the first output offered is used and Ventoy starts. You
+are asked every time. With only one output, there is no question.
 
 If you hear nothing for two minutes, the driver may not work with this
 computer. To get back, turn the computer off, remove the USB drive, and start

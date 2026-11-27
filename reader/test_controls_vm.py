@@ -202,7 +202,7 @@ def cards_test(label, presses_on):
               not any('highlight Boot in normal mode' in l for l in log))
     else:
         rounds = len(offered) / len(found)
-        check(f'gave up after {rounds:g} rounds', rounds == 3)
+        check(f'gave up after {rounds:g} round(s)', rounds == 1)
     for n, path in enumerate(paths):
         if os.path.exists(path):
             shutil.copy(path, os.path.join(reader.OUT, f'{label}-card{n}.wav'))
