@@ -1,14 +1,20 @@
 <#
 Downloads the speech engine, audio driver and license files, and makes the
-release zip in release\. It does not run any tests.
+release zip in release\. It runs tests only with -Test.
 
 LLVM and Python are not downloaded; they must already be installed. LLVM is
 looked for in the LLVM_DIR folder if that is set, then on PATH, then in its
 usual install folder. Python 3.8 or newer must be on PATH.
 
 Downloads are kept in downloads\ and checked against the SHA-256 values below.
-Ventoy and QEMU are only needed for tests, so they are not downloaded.
+
+-Test also needs QEMU, found like LLVM (QEMU_DIR, PATH, usual folder) and not
+downloaded. It downloads Ventoy and Alpine Linux, then runs the tests in
+virtual machines. The zip only goes to release\ if every test passes.
 #>
+
+[CmdletBinding()]  # so that a mistyped option is an error, not ignored
+param([switch]$Test)
 
 $ErrorActionPreference = 'Stop'
 $ProgressPreference = 'SilentlyContinue'
@@ -43,6 +49,19 @@ $Sources = @{
         Url = 'https://raw.githubusercontent.com/tianocore/edk2/edk2-stable202508/License.txt'
         Sha = '50CE20C9CFDB0E19EE34FE0A51FC0AFE961F743697B068359AB2F862B494DF80'
         Size = '3 KB'
+    }
+    # The last two are only used by -Test.
+    Ventoy = @{
+        File = 'ventoy-1.1.18-windows.zip'
+        Url = 'https://github.com/ventoy/Ventoy/releases/download/v1.1.18/ventoy-1.1.18-windows.zip'
+        Sha = '082C478E8C432E1AC653899FCF50E3A4077A2851BC6112B5DDD30545962164A9'
+        Size = '16 MB'
+    }
+    Alpine = @{
+        File = 'alpine-virt-3.24.4-x86_64.iso'
+        Url = 'https://dl-cdn.alpinelinux.org/alpine/v3.24/releases/x86_64/alpine-virt-3.24.4-x86_64.iso'
+        Sha = '157D353F8E54252CAD2D9812A0D56BB7FA2231FC154A110E1D180D7480EF8B4F'
+        Size = '67 MB'
     }
 }
 
@@ -132,6 +151,62 @@ function Get-OpenCore {
     Copy-Item -LiteralPath (Get-Download $Sources.Edk2License) (Join-Path $folder 'EDK2-License.txt') -Force
 }
 
+function Get-Ventoy {
+    $extracted = Join-Path $Root 'ventoy-release\extracted'
+    $needed = Join-Path $extracted 'ventoy-1.1.18\ventoy\ventoy.disk.img.xz'
+    if (Test-Path -LiteralPath $needed) { return }
+    if (Test-Path -LiteralPath $extracted) {
+        throw "$extracted is incomplete. Move or delete that folder, then build again."
+    }
+    $zip = Get-Download $Sources.Ventoy
+    New-Item -ItemType Directory -Force (Split-Path $extracted) | Out-Null
+    Expand-To $zip $extracted @()
+}
+
+function Get-Alpine {
+    $folder = Join-Path $Root 'alpine-release'
+    $iso = Join-Path $folder $Sources.Alpine.File
+    if (Test-Sha $iso $Sources.Alpine.Sha) { return }
+    $download = Get-Download $Sources.Alpine
+    New-Item -ItemType Directory -Force $folder | Out-Null
+    Copy-Item -LiteralPath $download $iso -Force
+}
+
+# Runs every test, even after a failure, and returns the names that failed.
+function Invoke-Tests([string]$Python) {
+    # QEMU writes harmless warnings to stderr; only exit codes decide.
+    $ErrorActionPreference = 'Continue'
+    $tests = @(
+        'pico-test\test_pico.py',  # first: later tests compare against it
+        'reader\test_installer.py',
+        'reader\test_release.py',
+        'reader\test_controls_vm.py',
+        'reader\test_textmode.py',
+        'reader\test_boot.py',
+        'reader\test_long.py',
+        'reader\test_reader.py',
+        'reader\compare.py',  # checks the run that test_reader.py just made
+        'reader\test_menus.py')
+    $failed = @()
+    $readerRan = $false
+    foreach ($name in $tests) {
+        Write-Host ''
+        Write-Host "##### $name"
+        if ($name -eq 'reader\compare.py' -and -not $readerRan) {
+            Write-Host 'Skipped, because test_reader.py failed.'
+            $failed += $name
+            continue
+        }
+        # Out-Host keeps the test's output out of this function's result.
+        & $Python (Join-Path $Root $name) | Out-Host
+        if ($LASTEXITCODE -ne 0) { $failed += $name }
+        elseif ($name -eq 'reader\test_reader.py') { $readerRan = $true }
+    }
+    Write-Host ''
+    Write-Host "##### $($tests.Count - $failed.Count) of $($tests.Count) test scripts passed"
+    return $failed
+}
+
 try {
     foreach ($program in $Tar, $Curl) {
         if (-not (Test-Path -LiteralPath $program)) { throw "$program is missing. Windows 10 or 11 is needed." }
@@ -142,14 +217,31 @@ try {
     $null = Find-Llvm lld-link
     Write-Host "Python: $python"
     Write-Host "Clang:  $clang"
+    if ($Test) {
+        $qemu = Find-Qemu
+        $null = Find-QemuFirmware
+        $null = Find-Llvm llvm-readobj
+        $null = Find-Llvm llvm-nm
+        Write-Host "QEMU:   $qemu"
+    }
     Get-Pico
     Get-OpenCore
+    if ($Test) {
+        Get-Ventoy
+        Get-Alpine
+    }
 
     & $python (Join-Path $Root 'reader\build_package.py')
     if ($LASTEXITCODE) { throw 'The build failed. See the messages above.' }
 
     $built = @(Get-ChildItem -LiteralPath (Join-Path $Root 'dist') -Filter '*.zip')
     if ($built.Count -ne 1) { throw 'Expected exactly one zip file in dist.' }
+    if ($Test) {
+        $failed = @(Invoke-Tests $python)
+        if ($failed.Count) {
+            throw "Tests failed: $($failed -join ', '). The release folder was not changed; the untested or failing zip is in dist."
+        }
+    }
     $release = Join-Path $Root 'release'
     New-Item -ItemType Directory -Force $release | Out-Null
     $zip = Join-Path $release $built[0].Name
@@ -159,7 +251,8 @@ try {
     Write-Host ''
     Write-Host "Release: $zip"
     Write-Host "SHA-256: $sha"
-    Write-Host 'No tests were run.'
+    if ($Test) { Write-Host 'All test scripts passed.' }
+    else { Write-Host 'No tests were run. Use -Test to run them.' }
 } catch {
     Write-Host "Stopped: $($_.Exception.Message)"
     exit 1

@@ -38,6 +38,20 @@ This downloads the speech engine, audio driver and license files, builds the
 reader, and puts the zip and its SHA-256 file in `release/`. It replaces an
 earlier zip there. It does not run tests or publish anything.
 
+To also run the tests:
+
+```
+.\build.cmd -Test
+```
+
+This needs QEMU, which is not downloaded. See [Tools](#tools) for where it is
+looked for. It also downloads Ventoy and Alpine Linux. After building, it runs
+the test scripts listed under [Tests](#tests), including the first step that
+builds the Windows copy of Pico. They take a while. A failed script does not
+stop the others. The zip and SHA-256 file in `release/` are only written if all
+of them pass; otherwise they are left as they were, and the new zip is in
+`dist/`.
+
 If `pandoc.exe` is in a folder on your PATH, the user manual goes in the zip as
 `MANUAL.html`. Otherwise the zip has `MANUAL.md`. Pandoc is not downloaded, and
 is not looked for anywhere else. If it is found but the conversion fails, the
@@ -77,8 +91,9 @@ $env:QEMU_DIR = 'D:\Tools\qemu'
 
 ## Files to download
 
-These are not included in the repository. `build.cmd` gets all but the last two.
-Put them in these places.
+These are not included in the repository. `build.cmd` gets all but the last two,
+and with `-Test` it gets those too. If you build by hand, put them in these
+places.
 
 | What | Where |
 |---|---|
@@ -104,7 +119,7 @@ Two builds of the same source may not be byte-for-byte identical.
 
 ## Tests
 
-First build the Windows copy of Pico, which several tests compare against:
+`.\build.cmd -Test` runs all of these. To run them one at a time, first build the Windows copy of Pico, which several tests compare against:
 
 ```
 python pico-test/test_pico.py
