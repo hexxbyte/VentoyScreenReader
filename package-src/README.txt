@@ -1,0 +1,113 @@
+VENTOY BOOT SCREEN READER
+
+This speaks the Ventoy boot menu, before an operating system starts.
+It is an unofficial add-on and is not part of Ventoy.
+
+IMPORTANT: Use a spare USB drive, and keep another way to start your
+computer.
+
+
+WHAT YOU NEED
+
+- A computer with a 64-bit Intel or AMD processor that starts in UEFI mode.
+  Older BIOS (legacy) starting and ARM computers will not work.
+- Secure Boot turned off. If the computer runs Windows with BitLocker, find
+  your BitLocker recovery key before changing firmware settings.
+- Sound hardware that works with the Intel HD Audio driver included here.
+  Many computers may not. USB, Bluetooth and HDMI audio are not tested. Some
+  laptops need extra driver settings, which this version does not offer.
+- A USB drive that already has Ventoy on it. Get Ventoy from
+  https://www.ventoy.net and install it first. Installing Ventoy erases the
+  drive. Tested with Ventoy 1.1.18.
+
+
+INSTALL
+
+1. Extract the whole zip file to a folder on a Windows computer.
+2. Plug in the Ventoy USB drive.
+3. Run Install.cmd. If Windows will not give a partition a drive letter, run
+   it as administrator.
+4. Choose the drive by number, check its name and size, then type YES.
+5. Safely eject the drive.
+
+The installer does not format or partition anything. Do not use gdisk to make
+the installation work: saving with gdisk converts a normal Ventoy drive to a
+different partition style and may stop it starting.
+
+It saves a backup in your user folder, under VentoyScreenReader-backups.
+
+
+STARTING THE COMPUTER
+
+Start from the USB drive, usually through the computer's boot menu key.
+
+If the computer has more than one sound output, each one is announced in turn,
+speakers first. When you hear the one you want, press Enter. The next output
+starts five seconds after the speech ends. After three rounds with no choice,
+the first output offered is used and Ventoy starts. You are asked every time.
+With only one output, there is no question.
+
+If you hear nothing for two minutes, the driver may not work with this
+computer. To get back, turn the computer off, remove the USB drive, and start
+again. This works if you did not change the computer's usual boot order.
+
+
+KEYS
+
+- Control, pressed by itself: stop speaking. Some computers' firmware may not
+  report this key by itself.
+- Minus: quieter.
+- Equals or plus: louder. There are ten levels. The start level is 7.
+  The volume is not remembered after restarting.
+- All other keys work as usual in Ventoy.
+
+Because minus, equals and plus are used for volume, you cannot type them on
+boot screens while the reader is running. There is no repeat key yet.
+
+
+THINGS TO KNOW
+
+- Only Ventoy's text mode can be read. The installer turns it on. If the menu
+  is silent for about 20 seconds, the reader suggests pressing F7.
+- Speech stops when an operating system takes over. That system or installer
+  needs its own screen reader. Some images show silent graphical menus.
+- The F1 Help screen is long. Control stops it. Press Escape to leave Help.
+- At the message that ventoy_grub.cfg does not exist, press Enter.
+- After an image fails to start, Ventoy may ignore keys for about half a
+  minute before it returns to the menu.
+- The voice is US English. Other languages are not read properly.
+- Password prompts, file checksum screens and many boot images are not tested.
+
+
+AFTER UPDATING VENTOY
+
+An update replaces the screen reader's startup file. Run Install.cmd again.
+
+
+UNINSTALL
+
+Run Uninstall.cmd, choose the drive, and type YES. It restores Ventoy's startup
+file and your earlier display setting.
+
+
+IF INSTALLATION IS INTERRUPTED
+
+Run Install.cmd or Uninstall.cmd again. If the drive does not start, use
+Ventoy's official program and choose Update (not Install). Update keeps your
+disk images.
+
+
+LICENSES AND SOURCE
+
+This add-on's own code is under the MIT License; see LICENSE.txt. It is in the
+source folder. The parts below keep their own licenses; see the LICENSES
+folder.
+- SVOX Pico speech engine and US English voice data: Apache License 2.0.
+  Source: https://github.com/ihuguet/picotts
+  commit 21089d223e177ba3cb7e385db8613a093dff74b5 (engine source unchanged).
+- AudioDxe audio driver, unchanged prebuilt file from OpenCorePkg 1.0.8:
+  https://github.com/acidanthera/OpenCorePkg
+  It is built with EDK II (https://github.com/tianocore/edk2); its license is
+  included as EDK2-License.txt.
+
+Ventoy itself is not included.

@@ -1,0 +1,62 @@
+# Building and testing
+
+These steps are for Windows. Run the commands from the top folder of this
+repository.
+
+## Tools
+
+- LLVM, with `clang` and `lld-link` on your PATH. `pico-test/test_pico.py` also
+  expects LLVM in `C:\Program Files\LLVM`.
+- Python 3
+- For virtual machine tests, QEMU in `C:\Program Files\qemu`
+
+## Files to download
+
+These are not included in the repository. Put them in these places.
+
+| What | Where |
+|---|---|
+| [picotts](https://github.com/ihuguet/picotts), commit `21089d223e177ba3cb7e385db8613a093dff74b5` | `pico-src/` |
+| The OpenCorePkg 1.0.8 release zip, extracted ([releases](https://github.com/acidanthera/OpenCorePkg/releases)) | `opencore-release/extracted/`, so that `X64/EFI/OC/Drivers/AudioDxe.efi` is inside it |
+| OpenCorePkg's `LICENSE.txt` | `opencore-release/LICENSE.txt` |
+| [EDK II](https://github.com/tianocore/edk2)'s `License.txt` | `opencore-release/EDK2-License.txt` |
+| The Ventoy 1.1.18 Windows zip, extracted ([releases](https://github.com/ventoy/Ventoy/releases)) | `ventoy-release/extracted/`, which then contains `ventoy-1.1.18` |
+| For `test_boot.py` only: `alpine-virt-3.24.4-x86_64.iso` from [Alpine Linux](https://alpinelinux.org/downloads/) | `alpine-release/` |
+
+## Build the release zip
+
+```
+python reader/build_package.py
+```
+
+Run it from the top folder or from `reader`. It runs the small unit tests,
+builds the reader, and writes the zip to `dist/`. Ventoy is needed because the
+build also makes a virtual machine disk image. This replaces the earlier
+contents of the package folder in `dist/`.
+
+Two builds of the same source may not be byte-for-byte identical.
+
+## Tests
+
+First build the Windows copy of Pico, which several tests compare against:
+
+```
+python pico-test/test_pico.py
+```
+
+Then, from the `reader` folder:
+
+| Script | What it checks | Needs |
+|---|---|---|
+| `test_installer.py` | Installer and uninstaller, using folders | Built package |
+| `test_release.py` | The packaged reader | Built package, QEMU |
+| `test_controls_vm.py keys cards` | Stop and volume keys, sound output selection | QEMU |
+| `test_boot.py` | Starting Alpine Linux | QEMU, Alpine image |
+| `test_textmode.py` | Switching to text mode | QEMU |
+| `test_long.py` | Long names and rapid key presses | QEMU |
+| `test_reader.py`, then `compare.py` | Speech compared with the Windows build | QEMU |
+| `test_menus.py` | Scrolling, submenus and messages | QEMU |
+
+The tests use virtual machines and ordinary files. They do not write to physical
+drives. The installer test does not cover finding a USB drive or assigning drive
+letters.

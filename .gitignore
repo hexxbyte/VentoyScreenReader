@@ -1,0 +1,12 @@
+# Build output
+build/
+dist/
+release/
+__pycache__/
+*.pyc
+
+# Downloaded software (see BUILDING.md)
+/pico-src/
+/opencore-release/
+/ventoy-release/
+/alpine-release/
