@@ -1,30 +1,34 @@
 # Boots the tone test in QEMU and records the virtual HD Audio card to a WAV.
 $ErrorActionPreference = 'Stop'
+. (Join-Path $PSScriptRoot '..\find_tools.ps1')
+$clang = Find-Llvm clang
+$linker = Find-Llvm lld-link
 $out = Join-Path $PSScriptRoot 'build'
 $esp = Join-Path $out 'esp'
 New-Item -ItemType Directory -Force "$esp\EFI\BOOT" | Out-Null
 
-clang --target=x86_64-unknown-windows -ffreestanding -fno-stack-protector `
+& $clang --target=x86_64-unknown-windows -ffreestanding -fno-stack-protector `
     -fshort-wchar -mno-red-zone -mno-stack-arg-probe -fno-builtin -O2 `
     -Wall -Wextra -c "$PSScriptRoot\tone_test.c" -o "$out\tone_test.obj"
 if ($LASTEXITCODE) { throw 'compile failed' }
-lld-link /subsystem:efi_application /entry:efi_main /nodefaultlib `
+& $linker /subsystem:efi_application /entry:efi_main /nodefaultlib `
     "/out:$esp\EFI\BOOT\BOOTX64.EFI" "$out\tone_test.obj"
 if ($LASTEXITCODE) { throw 'link failed' }
 Copy-Item "$PSScriptRoot\..\opencore-release\extracted\X64\EFI\OC\Drivers\AudioDxe.efi" $esp -Force
 
 Remove-Item "$out\tone.log", "$out\tone.wav" -ErrorAction SilentlyContinue
-$qemu = 'C:\Program Files\qemu'
+$qemu = Find-Qemu
+$firmware = Find-QemuFirmware
 $qemuArgs = @(
     '-machine', 'q35', '-m', '256', '-display', 'none', '-nic', 'none',
-    '-drive', "`"if=pflash,format=raw,readonly=on,file=$qemu\share\edk2-x86_64-code.fd`"",
+    '-drive', "`"if=pflash,format=raw,readonly=on,file=$firmware`"",
     '-drive', 'format=raw,file=fat:rw:esp',
     '-audiodev', 'wav,id=rec,path=tone.wav',
     '-device', 'ich9-intel-hda', '-device', 'hda-output,audiodev=rec',
     '-debugcon', 'file:tone.log', '-monitor', 'stdio'
 )
 $info = New-Object Diagnostics.ProcessStartInfo
-$info.FileName = "$qemu\qemu-system-x86_64.exe"
+$info.FileName = $qemu
 $info.Arguments = $qemuArgs -join ' '
 $info.WorkingDirectory = $out
 $info.UseShellExecute = $false

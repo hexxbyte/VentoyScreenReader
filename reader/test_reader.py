@@ -13,10 +13,12 @@ import time
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
+sys.path.insert(0, ROOT)
+import find_tools
+
 OUT = os.path.join(HERE, 'build')
 SPEECH = os.path.join(ROOT, 'uefi-speech')
 LIB = os.path.join(ROOT, 'pico-src', 'pico', 'lib')
-QEMU = r'C:\Program Files\qemu'
 FLAGS = ['--target=x86_64-unknown-windows', '-U_WIN32', '-ffreestanding',
          '-nostdlibinc', '-fno-stack-protector', '-mno-stack-arg-probe',
          '-mno-red-zone', '-fno-builtin', '-fshort-wchar', '-Os',
@@ -31,16 +33,17 @@ def run(*args, cwd=HERE):
 
 def build(debug=True):
     os.makedirs(OUT, exist_ok=True)
+    clang, linker = find_tools.llvm('clang'), find_tools.llvm('lld-link')
     unit = os.path.join(OUT, 'test_speakable.exe')
-    run('clang', '-Wall', '-Wextra', '-D_CRT_SECURE_NO_WARNINGS',
+    run(clang, '-Wall', '-Wextra', '-D_CRT_SECURE_NO_WARNINGS',
         'test_speakable.c', '-o', unit)
     run(unit)
     unit = os.path.join(OUT, 'test_message.exe')
-    run('clang', '-Wall', '-Wextra', '-D_CRT_SECURE_NO_WARNINGS',
+    run(clang, '-Wall', '-Wextra', '-D_CRT_SECURE_NO_WARNINGS',
         'test_message.c', '-o', unit)
     run(unit)
     unit = os.path.join(OUT, 'test_controls.exe')
-    run('clang', '-Wall', '-Wextra', 'test_controls.c', '-o', unit)
+    run(clang, '-Wall', '-Wextra', 'test_controls.c', '-o', unit)
     run(unit)
     objects = []
     sources = sorted(os.path.join(LIB, n) for n in os.listdir(LIB) if n.endswith('.c'))
@@ -49,13 +52,13 @@ def build(debug=True):
         obj = os.path.join(OUT, os.path.basename(source)[:-2] + '.obj')
         warn = ['-w'] if source.startswith(LIB) else ['-Wall', '-Wextra']
         extra = ['-DREADER_DEBUG'] if debug else []
-        run('clang', *FLAGS, *extra, *warn, '-c', source, '-o', obj)
+        run(clang, *FLAGS, *extra, *warn, '-c', source, '-o', obj)
         objects.append(obj)
     voices = os.path.join(OUT, 'voices.obj')
-    run('clang', '--target=x86_64-unknown-windows', '-c', 'voices.s',
+    run(clang, '--target=x86_64-unknown-windows', '-c', 'voices.s',
         '-o', voices, cwd=SPEECH)
     efi = os.path.join(OUT, 'reader.efi')
-    run('lld-link', '/subsystem:efi_application', '/entry:efi_main',
+    run(linker, '/subsystem:efi_application', '/entry:efi_main',
         '/nodefaultlib', '/opt:ref', '/out:' + efi, *objects, voices)
     print(f'reader.efi: {os.path.getsize(efi):,} bytes', flush=True)
     image = os.path.join(OUT, 'reader.img')
@@ -88,10 +91,10 @@ def boot(plan=None, rate=44100, choose=False, sound=None, devices=()):
         if os.path.exists(path):
             os.remove(path)
     vm = subprocess.Popen([
-        os.path.join(QEMU, 'qemu-system-x86_64.exe'),
+        find_tools.qemu(),
         '-machine', 'q35', '-m', '1024', '-display', 'none', '-nic', 'none',
         '-drive', 'if=pflash,format=raw,readonly=on,file=' +
-        os.path.join(QEMU, 'share', 'edk2-x86_64-code.fd'),
+        find_tools.qemu_firmware(),
         '-drive', 'format=raw,snapshot=on,file=reader.img',
         *(sound or [
             '-audiodev', f'wav,id=rec,path=reader.wav,out.frequency={rate}',

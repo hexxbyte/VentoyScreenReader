@@ -8,11 +8,14 @@ import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
+sys.path.insert(0, ROOT)
+import find_tools
+
 exe = os.path.join(HERE, 'build', 'pico_sequence.exe')
 lib = os.path.join(ROOT, 'pico-src', 'pico', 'lib')
 objects = glob.glob(os.path.join(ROOT, 'pico-test', 'build', 'pico*.obj'))
 objects = [o for o in objects if not o.endswith('pico_say.obj')]
-subprocess.run(['clang', '-Os', '-D_CRT_SECURE_NO_WARNINGS', '-I' + lib,
+subprocess.run([find_tools.llvm('clang'), '-Os', '-D_CRT_SECURE_NO_WARNINGS', '-I' + lib,
                 '-I' + os.path.join(ROOT, 'pico-test', 'compat'),
                 os.path.join(HERE, 'pico_sequence.c'), *objects, '-o', exe], check=True)
 uefi, cancelled = [], False

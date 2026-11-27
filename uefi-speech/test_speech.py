@@ -9,9 +9,11 @@ import time
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
+sys.path.insert(0, ROOT)
+import find_tools
+
 OUT = os.path.join(HERE, 'build')
 ESP = os.path.join(OUT, 'esp')
-QEMU = r'C:\Program Files\qemu'
 LIB = os.path.join(ROOT, 'pico-src', 'pico', 'lib')
 PHRASE = 'Ubuntu 24.04 desktop, A M D 64.'  # must match say_test.c
 FLAGS = ['--target=x86_64-unknown-windows', '-U_WIN32', '-ffreestanding',
@@ -30,12 +32,12 @@ sources = sorted(glob.glob(os.path.join(LIB, '*.c'))) + ['pico_libc.c', 'say_tes
 for source in sources:
     obj = 'build/' + os.path.splitext(os.path.basename(source))[0] + '.obj'
     quiet = ['-w'] if source.startswith(LIB) else ['-Wall', '-Wextra']
-    run('clang', *FLAGS, *quiet, '-c', source, '-o', obj)
+    run(find_tools.llvm('clang'), *FLAGS, *quiet, '-c', source, '-o', obj)
     objects.append(obj)
-run('clang', '--target=x86_64-unknown-windows', '-c', 'voices.s',
+run(find_tools.llvm('clang'), '--target=x86_64-unknown-windows', '-c', 'voices.s',
     '-o', 'build/voices.obj')
 efi = os.path.join(ESP, 'EFI', 'BOOT', 'BOOTX64.EFI')
-run('lld-link', '/subsystem:efi_application', '/entry:efi_main', '/nodefaultlib',
+run(find_tools.llvm('lld-link'), '/subsystem:efi_application', '/entry:efi_main', '/nodefaultlib',
     '/opt:ref', '/out:' + efi, *objects, 'build/voices.obj')
 print(f'UEFI program: {os.path.getsize(efi):,} bytes')
 shutil.copy(os.path.join(ROOT, 'opencore-release', 'extracted', 'X64', 'EFI',
@@ -46,10 +48,10 @@ for path in (log, wav):
     if os.path.exists(path):
         os.remove(path)
 vm = subprocess.Popen([
-    os.path.join(QEMU, 'qemu-system-x86_64.exe'),
+    find_tools.qemu(),
     '-machine', 'q35', '-m', '256', '-display', 'none', '-nic', 'none',
     '-drive', 'if=pflash,format=raw,readonly=on,file=' +
-    os.path.join(QEMU, 'share', 'edk2-x86_64-code.fd'),
+    find_tools.qemu_firmware(),
     '-drive', 'format=raw,file=fat:rw:esp',
     '-audiodev', 'wav,id=rec,path=speech.wav',
     '-device', 'ich9-intel-hda', '-device', 'hda-output,audiodev=rec',

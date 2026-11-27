@@ -72,6 +72,8 @@ def main():
     }.items():
         for name in names:
             copy(os.path.join(ROOT, folder, name), 'source', folder, name)
+    for name in ('find_tools.py', 'find_tools.ps1'):
+        copy(os.path.join(ROOT, name), 'source', name)
     include = os.path.join(ROOT, 'uefi-speech', 'include')
     for name in os.listdir(include):
         copy(os.path.join(include, name), 'source', 'uefi-speech', 'include', name)

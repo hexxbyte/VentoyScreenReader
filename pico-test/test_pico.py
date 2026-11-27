@@ -10,7 +10,8 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 LIB = os.path.join(HERE, '..', 'pico-src', 'pico', 'lib')
 LANG = os.path.join(HERE, '..', 'pico-src', 'pico', 'lang')
 OUT = os.path.join(HERE, 'build')
-LLVM = r'C:\Program Files\LLVM\bin'
+sys.path.insert(0, os.path.dirname(HERE))
+import find_tools
 
 
 def run(*args, **kw):
@@ -21,7 +22,7 @@ os.makedirs(OUT, exist_ok=True)
 objects = []
 for source in sorted(glob.glob(os.path.join(LIB, '*.c'))):
     obj = os.path.join(OUT, os.path.basename(source)[:-2] + '.obj')
-    r = run('clang', '-Os', '-w', '-D_CRT_SECURE_NO_WARNINGS',
+    r = run(find_tools.llvm('clang'), '-Os', '-w', '-D_CRT_SECURE_NO_WARNINGS',
             '-ffunction-sections', '-fdata-sections', '-I', LIB,
             '-I', os.path.join(HERE, 'compat'),
             '-c', source, '-o', obj)
@@ -29,7 +30,7 @@ for source in sorted(glob.glob(os.path.join(LIB, '*.c'))):
         sys.exit(f'compile failed: {source}\n{r.stderr[:3000]}')
     objects.append(obj)
 exe = os.path.join(OUT, 'pico_say.exe')
-r = run('clang', '-Os', '-D_CRT_SECURE_NO_WARNINGS', '-I', LIB,
+r = run(find_tools.llvm('clang'), '-Os', '-D_CRT_SECURE_NO_WARNINGS', '-I', LIB,
         '-I', os.path.join(HERE, 'compat'),
         os.path.join(HERE, 'pico_say.c'), *objects, '-o', exe)
 if r.returncode:
@@ -39,7 +40,7 @@ if r.returncode:
 # since unused functions are still counted).
 sizes = {}
 for obj in objects:
-    text = run(os.path.join(LLVM, 'llvm-readobj.exe'), '--sections', obj).stdout
+    text = run(find_tools.llvm('llvm-readobj'), '--sections', obj).stdout
     for name, size in re.findall(
             r'Name: (\.[a-z]+).*?\n.*?\n.*?\n\s*RawDataSize: (\d+)', text, re.S):
         if name in ('.text', '.rdata', '.data', '.bss'):
@@ -57,7 +58,7 @@ print(f'voice data xz:         {len(lzma.compress(data, preset=9)):,}')
 # Outside functions the engine needs (not defined by any engine object).
 defined, wanted = set(), set()
 for obj in objects:
-    for line in run(os.path.join(LLVM, 'llvm-nm.exe'), obj).stdout.splitlines():
+    for line in run(find_tools.llvm('llvm-nm'), obj).stdout.splitlines():
         kind, name = line.split()[-2:]
         (wanted if kind == 'U' else defined).add(name)
 print('needs from outside:', ', '.join(sorted(wanted - defined)))

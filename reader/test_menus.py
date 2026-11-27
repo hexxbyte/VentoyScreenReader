@@ -52,7 +52,7 @@ def plan(key):
 os.environ['VM_ISO_NAMES'] = ';'.join(NAMES)
 os.environ['VM_VENTOY_JSON'] = os.path.join(reader.HERE, 'ventoy.json')
 reader.build()
-reader.run('clang', '-Os', '-D_CRT_SECURE_NO_WARNINGS', '-I' + reader.LIB,
+reader.run(reader.find_tools.llvm('clang'), '-Os', '-D_CRT_SECURE_NO_WARNINGS', '-I' + reader.LIB,
            '-I' + os.path.join(reader.ROOT, 'pico-test', 'compat'),
            'pico_sequence.c',
            *[os.path.join(reader.ROOT, 'pico-test', 'build', n) for n in

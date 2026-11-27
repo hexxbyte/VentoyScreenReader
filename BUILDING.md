@@ -5,10 +5,24 @@ repository.
 
 ## Tools
 
-- LLVM, with `clang` and `lld-link` on your PATH. `pico-test/test_pico.py` also
-  expects LLVM in `C:\Program Files\LLVM`.
+- LLVM
 - Python 3
-- For virtual machine tests, QEMU in `C:\Program Files\qemu`
+- For virtual machine tests, QEMU
+
+LLVM and QEMU do not need to be on your PATH. The scripts look for each one in
+this order:
+
+1. The folder named by the `LLVM_DIR` or `QEMU_DIR` environment variable
+2. Your PATH
+3. The usual install folders, such as `C:\Program Files\LLVM` and
+   `C:\Program Files\qemu`
+
+If you installed one somewhere else, set its variable. For example, in
+PowerShell, for the current window:
+
+```powershell
+$env:QEMU_DIR = 'D:\Tools\qemu'
+```
 
 ## Files to download
 

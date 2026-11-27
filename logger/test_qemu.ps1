@@ -1,16 +1,19 @@
 # Boots the logger plus the fake menu in QEMU, using only folders under build\.
 $ErrorActionPreference = 'Stop'
+. (Join-Path $PSScriptRoot '..\find_tools.ps1')
+$clang = Find-Llvm clang
+$linker = Find-Llvm lld-link
 & "$PSScriptRoot\build.ps1"
 
 $out = Join-Path $PSScriptRoot 'build'
 $boot = Join-Path $out 'esp\EFI\BOOT'
 New-Item -ItemType Directory -Force $boot | Out-Null
 
-clang --target=x86_64-unknown-windows -ffreestanding -fno-stack-protector `
+& $clang --target=x86_64-unknown-windows -ffreestanding -fno-stack-protector `
     -fshort-wchar -mno-red-zone -mno-stack-arg-probe -fno-builtin -O2 `
     -Wall -Wextra -c "$PSScriptRoot\test_menu.c" -o "$out\test_menu.obj"
 if ($LASTEXITCODE) { throw 'compile failed' }
-lld-link /subsystem:efi_application /entry:efi_main /nodefaultlib `
+& $linker /subsystem:efi_application /entry:efi_main /nodefaultlib `
     "/out:$boot\BOOTORIG.EFI" "$out\test_menu.obj"
 if ($LASTEXITCODE) { throw 'link failed' }
 Copy-Item "$out\logger.efi" "$boot\BOOTX64.EFI" -Force
@@ -18,15 +21,16 @@ Copy-Item "$out\logger.efi" "$boot\BOOTX64.EFI" -Force
 $log = Join-Path $out 'menu.log'
 Remove-Item $log -ErrorAction SilentlyContinue
 
-$qemu = 'C:\Program Files\qemu'
+$qemu = Find-Qemu
+$firmware = Find-QemuFirmware
 # Relative paths below avoid quoting problems with spaces in folder names.
 $qemuArgs = @(
     '-machine', 'q35', '-m', '256', '-display', 'none', '-nic', 'none',
-    '-drive', "`"if=pflash,format=raw,readonly=on,file=$qemu\share\edk2-x86_64-code.fd`"",
+    '-drive', "`"if=pflash,format=raw,readonly=on,file=$firmware`"",
     '-drive', 'format=raw,file=fat:rw:esp',
     '-debugcon', 'file:menu.log'
 )
-$p = Start-Process "$qemu\qemu-system-x86_64.exe" -ArgumentList $qemuArgs `
+$p = Start-Process $qemu -ArgumentList $qemuArgs `
     -WorkingDirectory $out -PassThru -WindowStyle Hidden `
     -RedirectStandardError "$out\qemu-error.log"
 try {

@@ -52,7 +52,7 @@ check(f'every key produced sound (bytes added: {sizes})',
 texts = ['Screen reader ready.', 'alpha', 'bravo', 'charlie', 'bravo']
 expected_dir = os.path.join(reader.OUT, 'release-expected')
 os.makedirs(expected_dir, exist_ok=True)
-reader.run('clang', '-Os', '-D_CRT_SECURE_NO_WARNINGS', '-I' + reader.LIB,
+reader.run(reader.find_tools.llvm('clang'), '-Os', '-D_CRT_SECURE_NO_WARNINGS', '-I' + reader.LIB,
            '-I' + os.path.join(reader.ROOT, 'pico-test', 'compat'),
            'pico_sequence.c',
            *[os.path.join(reader.ROOT, 'pico-test', 'build', n) for n in

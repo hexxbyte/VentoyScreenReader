@@ -148,7 +148,7 @@ if __name__ == '__main__':
                                   if l.startswith('READER:')]) else 0)
     os.environ['VM_ISO_NAMES'] = ';'.join(NAMES)
     reader.build()
-    reader.run('clang', '-Os', '-D_CRT_SECURE_NO_WARNINGS', '-I' + reader.LIB,
+    reader.run(reader.find_tools.llvm('clang'), '-Os', '-D_CRT_SECURE_NO_WARNINGS', '-I' + reader.LIB,
                '-I' + os.path.join(reader.ROOT, 'pico-test', 'compat'),
                'pico_sequence.c',
                *[os.path.join(reader.ROOT, 'pico-test', 'build', n) for n in

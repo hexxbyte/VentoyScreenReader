@@ -11,7 +11,8 @@ import sys
 import time
 import zlib
 
-QEMU = r'C:\Program Files\qemu'
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+import find_tools
 
 
 def ppm_to_png(src, dst):
@@ -37,10 +38,10 @@ def main():
     os.makedirs(outdir, exist_ok=True)
     image = os.path.relpath(image, outdir).replace('\\', '/')
     vm = subprocess.Popen([
-        os.path.join(QEMU, 'qemu-system-x86_64.exe'),
+        find_tools.qemu(),
         '-machine', 'q35', '-m', '1024', '-display', 'none', '-nic', 'none',
         '-drive', 'if=pflash,format=raw,readonly=on,file=' +
-        os.path.join(QEMU, 'share', 'edk2-x86_64-code.fd'),
+        find_tools.qemu_firmware(),
         '-drive', f'format=raw,snapshot=on,file={image}',
         '-debugcon', 'file:menu.log', '-serial', 'file:serial.log',
         '-monitor', 'stdio',
