@@ -6,6 +6,7 @@ Output: dist\\ventoy-screen-reader-0.1-test\\ and the matching .zip file.
 import hashlib
 import os
 import shutil
+import subprocess
 import zipfile
 
 import test_reader as reader
@@ -23,6 +24,41 @@ def copy(source, *target):
     shutil.copyfile(source, path)
 
 
+def find_pandoc():
+    """pandoc.exe from a folder on PATH, or None. Unlike shutil.which, this
+    does not also look in the current folder."""
+    for folder in os.environ.get('PATH', '').split(os.pathsep):
+        folder = folder.strip().strip('"')
+        if os.path.isabs(folder):
+            path = os.path.join(folder, 'pandoc.exe')
+            if os.path.isfile(path):
+                return path
+    return None
+
+
+def add_manual():
+    """The manual goes in the release as HTML if pandoc is on PATH, and
+    otherwise as the Markdown file."""
+    source = os.path.join(ROOT, 'MANUAL.md')
+    pandoc = find_pandoc()
+    if not pandoc:
+        copy(source, 'MANUAL.md')
+        print('pandoc was not found on PATH. The manual is MANUAL.md.')
+        return
+    # pagetitle names the page without adding a second visible heading.
+    subprocess.run([pandoc, source, '--from=markdown', '--to=html5', '--standalone',
+                    '--metadata', 'pagetitle=Ventoy Boot Screen Reader: User Manual',
+                    '--metadata', 'lang=en-US',
+                    '--output', os.path.join(OUT, 'MANUAL.html')], check=True)
+    print(f'The manual is MANUAL.html, made with {pandoc}')
+
+
+def write_windows_text(text, name):
+    text.encode('ascii')  # Windows PowerShell 5.1 and Notepad safe
+    with open(os.path.join(OUT, name), 'w', encoding='ascii', newline='\r\n') as f:
+        f.write(text)
+
+
 def main():
     reader.build(debug=False, tests=False, image=False)
     efi = os.path.join(reader.OUT, 'reader.efi')
@@ -35,12 +71,10 @@ def main():
     copy(efi, 'files', 'BOOTX64.EFI')
     copy(os.path.join(ROOT, 'opencore-release', 'extracted', 'X64', 'EFI', 'OC',
                       'Drivers', 'AudioDxe.efi'), 'files', 'AUDIODXE.EFI')
-    for name in ('Install.ps1', 'Uninstall.ps1', 'Common.ps1', 'README.txt'):
+    for name in ('Install.ps1', 'Uninstall.ps1', 'Common.ps1'):
         with open(os.path.join(SRC, name), encoding='utf-8') as f:
-            text = f.read()
-        text.encode('ascii')  # Windows PowerShell 5.1 and Notepad safe
-        with open(os.path.join(OUT, name), 'w', encoding='ascii', newline='\r\n') as f:
-            f.write(text)
+            write_windows_text(f.read(), name)
+    add_manual()
     for script in ('Install', 'Uninstall'):
         with open(os.path.join(OUT, script + '.cmd'), 'w', newline='\r\n') as f:
             f.write('@echo off\n'
@@ -68,20 +102,16 @@ def main():
         'logger': ['highlight.h', 'make_vm_disk.py'],
         'uefi-speech': ['pico_libc.c', 'voices.s'],
         'pico-test': ['compat/endian.h'],
-        'package-src': ['Common.ps1', 'Install.ps1', 'Uninstall.ps1', 'README.txt',
-                        'LICENSE.txt'],
+        'package-src': ['Common.ps1', 'Install.ps1', 'Uninstall.ps1', 'LICENSE.txt'],
     }.items():
         for name in names:
             copy(os.path.join(ROOT, folder, name), 'source', folder, name)
-    for name in ('build.cmd', 'build.ps1', 'find_tools.py', 'find_tools.ps1'):
+    for name in ('README.md', 'MANUAL.md', 'build.cmd', 'build.ps1',
+                 'find_tools.py', 'find_tools.ps1'):
         copy(os.path.join(ROOT, name), 'source', name)
     include = os.path.join(ROOT, 'uefi-speech', 'include')
     for name in os.listdir(include):
         copy(os.path.join(include, name), 'source', 'uefi-speech', 'include', name)
-    with open(os.path.join(OUT, 'source', 'BUILDING.txt'), 'w', newline='\r\n') as f:
-        f.write('On 64-bit Windows with LLVM and Python 3 installed, run build.cmd\n'
-                'in this folder. It downloads the other files the build needs and\n'
-                'puts the release zip in release. It does not run tests.\n')
 
     sums = []
     for name in ('files/BOOTX64.EFI', 'files/AUDIODXE.EFI', 'Install.ps1',

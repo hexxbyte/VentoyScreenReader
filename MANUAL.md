@@ -1,13 +1,13 @@
-VENTOY BOOT SCREEN READER
+# Ventoy Boot Screen Reader: User Manual
 
-This speaks the Ventoy boot menu, before an operating system starts.
-It is an unofficial add-on and is not part of Ventoy.
+This speaks the Ventoy boot menu, before an operating system starts, so you can
+hear the names of your disk images. It is an unofficial add-on and is not part
+of Ventoy.
 
-IMPORTANT: Use a spare USB drive, and keep another way to start your
-computer.
+IMPORTANT: Use a spare USB drive, and keep another way to start your computer.
 
 
-WHAT YOU NEED
+## What you need
 
 - A computer with a 64-bit Intel or AMD processor that starts in UEFI mode.
   Older BIOS (legacy) starting and ARM computers will not work.
@@ -17,13 +17,15 @@ WHAT YOU NEED
   Many computers may not. USB, Bluetooth and HDMI audio are not tested. Some
   laptops need extra driver settings, which this version does not offer.
 - A USB drive that already has Ventoy on it. Get Ventoy from
-  https://www.ventoy.net and install it first. Installing Ventoy erases the
+  <https://www.ventoy.net> and install it first. Installing Ventoy erases the
   drive. Tested with Ventoy 1.1.18.
+- A Windows computer to run the installer.
 
 
-INSTALL
+## Install
 
-1. Extract the whole zip file to a folder on a Windows computer.
+1. Download the screen reader's release zip file, not a copy of the source
+   code. Extract the whole zip file to a folder on a Windows computer.
 2. Plug in the Ventoy USB drive.
 3. Run Install.cmd. If Windows will not give a partition a drive letter, run
    it as administrator.
@@ -37,7 +39,7 @@ different partition style and may stop it starting.
 It saves a backup in your user folder, under VentoyScreenReader-backups.
 
 
-STARTING THE COMPUTER
+## Starting the computer
 
 Start from the USB drive, usually through the computer's boot menu key.
 
@@ -52,7 +54,7 @@ computer. To get back, turn the computer off, remove the USB drive, and start
 again. This works if you did not change the computer's usual boot order.
 
 
-KEYS
+## Keys
 
 - Control, pressed by itself: stop speaking. Some computers' firmware may not
   report this key by itself.
@@ -65,7 +67,7 @@ Because minus, equals and plus are used for volume, you cannot type them on
 boot screens while the reader is running. There is no repeat key yet.
 
 
-THINGS TO KNOW
+## Things to know
 
 - Only Ventoy's text mode can be read. The installer turns it on. If the menu
   is silent for about 20 seconds, the reader suggests pressing F7.
@@ -79,35 +81,36 @@ THINGS TO KNOW
 - Password prompts, file checksum screens and many boot images are not tested.
 
 
-AFTER UPDATING VENTOY
+## After updating Ventoy
 
 An update replaces the screen reader's startup file. Run Install.cmd again.
 
 
-UNINSTALL
+## Uninstall
 
 Run Uninstall.cmd, choose the drive, and type YES. It restores Ventoy's startup
 file and your earlier display setting.
 
 
-IF INSTALLATION IS INTERRUPTED
+## If installation is interrupted
 
 Run Install.cmd or Uninstall.cmd again. If the drive does not start, use
 Ventoy's official program and choose Update (not Install). Update keeps your
 disk images.
 
 
-LICENSES AND SOURCE
+## Licenses and source
 
-This add-on's own code is under the MIT License; see LICENSE.txt. It is in the
-source folder. The parts below keep their own licenses; see the LICENSES
-folder.
+This add-on's own code is under the MIT License. In the release zip, see
+LICENSE.txt; the code is in the source folder. The parts below keep their own
+licenses; see the LICENSES folder in the release zip.
+
 - SVOX Pico speech engine and US English voice data: Apache License 2.0.
-  Source: https://github.com/ihuguet/picotts
+  Source: <https://github.com/ihuguet/picotts>
   commit 21089d223e177ba3cb7e385db8613a093dff74b5 (engine source unchanged).
 - AudioDxe audio driver, unchanged prebuilt file from OpenCorePkg 1.0.8:
-  https://github.com/acidanthera/OpenCorePkg
-  It is built with EDK II (https://github.com/tianocore/edk2); its license is
+  <https://github.com/acidanthera/OpenCorePkg>
+  It is built with EDK II (<https://github.com/tianocore/edk2>); its license is
   included as EDK2-License.txt.
 
 Ventoy itself is not included.

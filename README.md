@@ -1,61 +1,11 @@
 # VentoyScreenReader
 
 An unofficial add-on that speaks the [Ventoy](https://www.ventoy.net) boot menu
-before an operating system starts, so you can hear the names of your disk
-images. It does not require rebuilding Ventoy. It is not part of the Ventoy
-project.
+before an operating system starts. It does not require rebuilding Ventoy. It is
+not part of the Ventoy project.
 
-Use a spare USB drive if you can, and keep another way to start your computer.
-
-## What you need
-
-- A 64-bit Intel or AMD computer that starts in UEFI mode
-- Secure Boot turned off. If you use BitLocker, find your recovery key before
-  changing firmware settings.
-- Sound hardware that works with the included Intel HD Audio driver
-- A USB drive with Ventoy already on it (tested with Ventoy 1.1.18).
-  Installing Ventoy erases the drive.
-- Windows, to run the installer
-
-## Install
-
-1. Download the zip file from this repository's Releases page, and extract all
-   of it. The installer is not run from a copy of the source code.
-2. Plug in the Ventoy USB drive.
-3. Run `Install.cmd`.
-4. Choose the drive by number, check its name and size, then type `YES`.
-5. Safely eject the drive.
-
-The installer does not format or partition the drive. After updating Ventoy, run
-`Install.cmd` again. To remove the screen reader, run `Uninstall.cmd`.
-
-## Keys
-
-| Key | Action |
-|---|---|
-| Control, pressed by itself | Stop speaking |
-| Minus | Quieter |
-| Equals or plus | Louder |
-| Enter, during sound output selection | Use the output just announced |
-
-With more than one sound output, each is announced in turn, speakers first. The
-next one starts five seconds after the speech ends. After three rounds with no
-choice, the first one offered is used. You are asked at every start.
-
-If you hear nothing for two minutes, turn the computer off, remove the USB
-drive, and start again.
-
-## Limits
-
-- Only Ventoy's text mode can be read. The installer turns it on.
-- Speech stops when an operating system takes over.
-- US English only.
-- There is no repeat key.
-- Some computers may not report Control by itself.
-- Some laptops need extra audio driver settings, which are not offered.
-- USB, Bluetooth and HDMI audio are not tested.
-
-The full instructions are in [package-src/README.txt](package-src/README.txt).
+**This file is for developers.** To install and use the screen reader, read the
+[user manual](MANUAL.md).
 
 ## How it works
 
@@ -64,18 +14,118 @@ file is kept beside it as `BOOTORIG.EFI`. The program watches the text that
 Ventoy writes to the screen, turns it into speech with SVOX Pico, plays it
 through the AudioDxe driver, and then lets Ventoy run as usual.
 
-See [BUILDING.md](BUILDING.md) to build and test it.
-
 ## Folders
 
 | Folder | Contents |
 |---|---|
 | `reader` | The screen reader, packaging script and tests |
-| `package-src` | Installer, uninstaller and user instructions |
+| `package-src` | Installer, uninstaller and the license text for the release |
 | `uefi-speech` | What SVOX Pico needs to run under UEFI, and a speech test |
 | `logger` | The first menu-reading prototype; the reader still uses two of its files |
 | `pico-test` | Tests of SVOX Pico on Windows |
 | `audio` | Early sound tests and helper scripts |
+
+## Make a release
+
+These steps are for Windows. Run the commands from the top folder of this
+repository.
+
+```
+.\build.cmd
+```
+
+This downloads the speech engine, audio driver and license files, builds the
+reader, and puts the zip and its SHA-256 file in `release/`. It replaces an
+earlier zip there. It does not run tests or publish anything.
+
+If `pandoc.exe` is in a folder on your PATH, the user manual goes in the zip as
+`MANUAL.html`. Otherwise the zip has `MANUAL.md`. Pandoc is not downloaded, and
+is not looked for anywhere else. If it is found but the conversion fails, the
+build stops.
+
+LLVM and Python must already be installed; the script does not download them. It
+stops with an error, before downloading anything, if it cannot find one. See
+[Tools](#tools) for where it looks for LLVM. Python 3.8 or newer must be on your
+PATH.
+
+Downloads are checked against fixed SHA-256 values and kept in `downloads/`.
+An existing `pico-src/` folder is reused; only the presence of key files in it
+is checked.
+
+Everything below is only needed for testing, or for building by hand.
+
+## Tools
+
+- LLVM
+- Python 3
+- For virtual machine tests, QEMU
+
+LLVM and QEMU do not need to be on your PATH. The scripts look for each one in
+this order:
+
+1. The folder named by the `LLVM_DIR` or `QEMU_DIR` environment variable
+2. Your PATH
+3. The usual install folders, such as `C:\Program Files\LLVM` and
+   `C:\Program Files\qemu`
+
+If you installed one somewhere else, set its variable. For example, in
+PowerShell, for the current window:
+
+```powershell
+$env:QEMU_DIR = 'D:\Tools\qemu'
+```
+
+## Files to download
+
+These are not included in the repository. `build.cmd` gets all but the last two.
+Put them in these places.
+
+| What | Where |
+|---|---|
+| [picotts](https://github.com/ihuguet/picotts), commit `21089d223e177ba3cb7e385db8613a093dff74b5` | `pico-src/` |
+| The OpenCorePkg 1.0.8 release zip, extracted ([releases](https://github.com/acidanthera/OpenCorePkg/releases)) | `opencore-release/extracted/`, so that `X64/EFI/OC/Drivers/AudioDxe.efi` is inside it |
+| OpenCorePkg's `LICENSE.txt` | `opencore-release/LICENSE.txt` |
+| [EDK II](https://github.com/tianocore/edk2)'s `License.txt` | `opencore-release/EDK2-License.txt` |
+| For virtual machine tests and the installer test: the Ventoy 1.1.18 Windows zip, extracted ([releases](https://github.com/ventoy/Ventoy/releases)) | `ventoy-release/extracted/`, which then contains `ventoy-1.1.18` |
+| For `test_boot.py` only: `alpine-virt-3.24.4-x86_64.iso` from [Alpine Linux](https://alpinelinux.org/downloads/) | `alpine-release/` |
+
+## Build by hand
+
+```
+python reader/build_package.py
+```
+
+Run it from the top folder or from `reader`, after downloading the files above
+(Ventoy and Alpine are not needed for this). It builds the reader without
+running tests, and writes the zip to `dist/`. This replaces the earlier
+contents of the package folder in `dist/`.
+
+Two builds of the same source may not be byte-for-byte identical.
+
+## Tests
+
+First build the Windows copy of Pico, which several tests compare against:
+
+```
+python pico-test/test_pico.py
+```
+
+Then, from the `reader` folder:
+
+| Script | What it checks | Needs |
+|---|---|---|
+| `test_installer.py` | Installer and uninstaller, using folders | Built package, Ventoy |
+| `test_release.py` | The packaged reader | Built package, Ventoy, QEMU |
+| `test_controls_vm.py keys cards` | Stop and volume keys, sound output selection | Ventoy, QEMU |
+| `test_boot.py` | Starting Alpine Linux | Ventoy, QEMU, Alpine image |
+| `test_textmode.py` | Switching to text mode | Ventoy, QEMU |
+| `test_long.py` | Long names and rapid key presses | Ventoy, QEMU |
+| `test_reader.py`, then `compare.py` | Speech compared with the Windows build | Ventoy, QEMU |
+| `test_menus.py` | Scrolling, submenus and messages | Ventoy, QEMU |
+
+The tests use virtual machines and ordinary files. They do not write to physical
+drives. The installer test does not cover finding a USB drive or assigning drive
+letters.
 
 ## License
 
