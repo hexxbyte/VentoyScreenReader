@@ -1,4 +1,5 @@
 """Builds the release reader (no debug port output) and assembles the package.
+No tests are run. Run build.cmd in the top folder to also get the downloads.
 
 Output: dist\\ventoy-screen-reader-0.1-test\\ and the matching .zip file.
 """
@@ -23,7 +24,7 @@ def copy(source, *target):
 
 
 def main():
-    reader.build(debug=False)
+    reader.build(debug=False, tests=False, image=False)
     efi = os.path.join(reader.OUT, 'reader.efi')
     with open(efi, 'rb') as f:
         binary = f.read()
@@ -72,18 +73,15 @@ def main():
     }.items():
         for name in names:
             copy(os.path.join(ROOT, folder, name), 'source', folder, name)
-    for name in ('find_tools.py', 'find_tools.ps1'):
+    for name in ('build.cmd', 'build.ps1', 'find_tools.py', 'find_tools.ps1'):
         copy(os.path.join(ROOT, name), 'source', name)
     include = os.path.join(ROOT, 'uefi-speech', 'include')
     for name in os.listdir(include):
         copy(os.path.join(include, name), 'source', 'uefi-speech', 'include', name)
     with open(os.path.join(OUT, 'source', 'BUILDING.txt'), 'w', newline='\r\n') as f:
-        f.write('Needs LLVM (clang, lld-link) and Python 3 on Windows.\n'
-                'Place the picotts source, at the commit named in README.txt, in\n'
-                'pico-src next to these folders. reader/build_package.py also\n'
-                'expects the files from OpenCorePkg 1.0.8 in opencore-release\n'
-                'and the NOTICE files from picotts. test_reader.py holds the\n'
-                'compiler commands.\n')
+        f.write('On 64-bit Windows with LLVM and Python 3 installed, run build.cmd\n'
+                'in this folder. It downloads the other files the build needs and\n'
+                'puts the release zip in release. It does not run tests.\n')
 
     sums = []
     for name in ('files/BOOTX64.EFI', 'files/AUDIODXE.EFI', 'Install.ps1',

@@ -31,20 +31,21 @@ def run(*args, cwd=HERE):
     subprocess.run(args, cwd=cwd, check=True)
 
 
-def build(debug=True):
+def run_unit_tests(clang):
+    for name in ('test_speakable', 'test_message', 'test_controls'):
+        unit = os.path.join(OUT, name + '.exe')
+        run(clang, '-Wall', '-Wextra', '-D_CRT_SECURE_NO_WARNINGS',
+            name + '.c', '-o', unit)
+        run(unit)
+
+
+def build(debug=True, tests=True, image=True):
+    """tests: run the unit tests. image: make the virtual machine disk,
+    which needs Ventoy. A release build turns both off."""
     os.makedirs(OUT, exist_ok=True)
     clang, linker = find_tools.llvm('clang'), find_tools.llvm('lld-link')
-    unit = os.path.join(OUT, 'test_speakable.exe')
-    run(clang, '-Wall', '-Wextra', '-D_CRT_SECURE_NO_WARNINGS',
-        'test_speakable.c', '-o', unit)
-    run(unit)
-    unit = os.path.join(OUT, 'test_message.exe')
-    run(clang, '-Wall', '-Wextra', '-D_CRT_SECURE_NO_WARNINGS',
-        'test_message.c', '-o', unit)
-    run(unit)
-    unit = os.path.join(OUT, 'test_controls.exe')
-    run(clang, '-Wall', '-Wextra', 'test_controls.c', '-o', unit)
-    run(unit)
+    if tests:
+        run_unit_tests(clang)
     objects = []
     sources = sorted(os.path.join(LIB, n) for n in os.listdir(LIB) if n.endswith('.c'))
     sources += [os.path.join(SPEECH, 'pico_libc.c'), os.path.join(HERE, 'reader.c')]
@@ -61,10 +62,12 @@ def build(debug=True):
     run(linker, '/subsystem:efi_application', '/entry:efi_main',
         '/nodefaultlib', '/opt:ref', '/out:' + efi, *objects, voices)
     print(f'reader.efi: {os.path.getsize(efi):,} bytes', flush=True)
-    image = os.path.join(OUT, 'reader.img')
+    if not image:
+        return
+    disk = os.path.join(OUT, 'reader.img')
     run(sys.executable, '-I', os.path.join(ROOT, 'logger', 'make_vm_disk.py'),
         os.path.join(ROOT, 'ventoy-release', 'extracted', 'ventoy-1.1.18'),
-        image, efi,
+        disk, efi,
         'AUDIODXE.EFI=' + os.path.join(ROOT, 'opencore-release', 'extracted', 'X64',
                                        'EFI', 'OC', 'Drivers', 'AudioDxe.efi'))
 

@@ -10,3 +10,5 @@ __pycache__/
 /opencore-release/
 /ventoy-release/
 /alpine-release/
+/downloads/
+*.partial/
