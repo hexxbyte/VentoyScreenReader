@@ -65,8 +65,8 @@ subprocess.run([os.path.join(reader.OUT, 'pico_sequence.exe'),
                stdout=subprocess.DEVNULL)
 with open(os.path.join(reader.OUT, 'reader.wav'), 'rb') as f:
     data = f.read()[44:]
-recorded = test_long.envelope(array.array('h', data[:len(data) // 4 * 4])[::2],
-                              test_long.RATE // 100)
+pcm = array.array('h', data[:len(data) // 4 * 4])[::2]
+recorded = test_long.envelope(pcm, test_long.RATE // 100)
 # The recording is at volume 7, a fixed scaling the comparison ignores.
 position = 0
 for index, text in list(enumerate(texts))[1:]:
@@ -74,7 +74,8 @@ for index, text in list(enumerate(texts))[1:]:
         expected = test_long.envelope(array.array('h', f.read()), 160)
     while expected and expected[-1] < 50:
         expected.pop()
-    at = test_long.find(expected, recorded, position)
+    match = test_long.find(expected, recorded, pcm, position)
+    at = match[0] if match else None
     check(f'"{text}" found complete in the recording'
           + (f' at {at / 100:.2f} s' if at is not None else ''), at is not None)
     if at is not None:

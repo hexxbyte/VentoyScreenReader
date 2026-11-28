@@ -23,6 +23,7 @@ NAMES = [
 ]
 RATE = 48000
 PASS_WHOLE, PASS_ENDING = 0.95, 0.9
+CLOSE_WHOLE = 0.8  # from here up, a match is also tried in 1 ms steps
 WAIT = 25
 
 
@@ -63,10 +64,28 @@ def scores(expected, recorded, at):
             correlation(expected[-50:], heard[-50:]))
 
 
-def find(expected, recorded, first):
+def passes(whole, ending):
+    return whole > PASS_WHOLE and ending > PASS_ENDING
+
+
+def fine_scores(expected, pcm, at):
+    """The scores at the best 1 ms step within 10 ms of block 'at'. A phrase can
+    start partway through a 10 ms block, which lowers the scores of a complete
+    recording. Both scores come from the same step."""
+    per, step, found = RATE // 100, RATE // 1000, []
+    for ms in range(-10, 11):
+        start = at * per + ms * step
+        if start >= 0:
+            heard = envelope(pcm[start:start + len(expected) * per], per)
+            found.append(scores(expected, heard, 0))
+    return max(found, key=lambda s: min(s[0] - PASS_WHOLE, s[1] - PASS_ENDING))
+
+
+def find(expected, recorded, pcm, first):
     """The EARLIEST place at or after 'first' where the complete phrase passes.
-    Phrases repeat, so the best match overall may be a later copy. Returns
-    None if there is no passing place."""
+    Phrases repeat, so the best match overall may be a later copy. 'recorded'
+    is the envelope of the samples 'pcm', taken at RATE. Returns (block, whole
+    score, ending score), or None if there is no passing place."""
     head = expected[:150]
     for at in range(first, len(recorded) - len(expected) + 1):
         if correlation(head, recorded[at:at + len(head)]) <= 0.9:
@@ -74,8 +93,10 @@ def find(expected, recorded, first):
         near = range(at, min(at + 20, len(recorded) - len(expected) + 1))
         best = max(near, key=lambda i: correlation(expected, recorded[i:i + len(expected)]))
         whole, ending = scores(expected, recorded, best)
-        if whole > PASS_WHOLE and ending > PASS_ENDING:
-            return best
+        if not passes(whole, ending) and whole > CLOSE_WHOLE:
+            whole, ending = fine_scores(expected, pcm, best)
+        if passes(whole, ending):
+            return best, whole, ending
     return None
 
 
@@ -110,7 +131,8 @@ def verify(lines):
     with open(os.path.join(reader.OUT, 'reader.wav'), 'rb') as f:
         data = f.read()[44:]
     stereo = array.array('h', data[:len(data) // 4 * 4])
-    recorded = envelope(stereo[::2], RATE // 100)
+    pcm = stereo[::2]
+    recorded = envelope(pcm, RATE // 100)
     # Phrases the next key press cut off are not expected to be complete.
     cut, index = set(), -1
     for line in lines:
@@ -129,12 +151,12 @@ def verify(lines):
         if index in cut and not full_before_interrupt(lines, index, expected):
             print(f'  cut off by the next key (expected)  {text}')
             continue
-        at = find(expected, recorded, position)
-        if at is None:
+        match = find(expected, recorded, pcm, position)
+        if match is None:
             failures += 1
             print(f'  FAIL {len(expected) / 100:5.2f} s  no complete copy found  {text}')
             continue
-        whole, ending = scores(expected, recorded, at)
+        at, whole, ending = match
         print(f'  PASS {len(expected) / 100:5.2f} s  at {at / 100:6.2f} s  '
               f'whole {whole:.2f}  last 0.5 s {ending:.2f}  {text}')
         position = at + len(expected) - 5
