@@ -47,7 +47,7 @@ def add_manual():
         return
     # pagetitle names the page without adding a second visible heading.
     subprocess.run([pandoc, source, '--from=markdown', '--to=html5', '--standalone',
-                    '--metadata', 'pagetitle=Ventoy Boot Screen Reader: User Manual',
+                    '--metadata', 'pagetitle=Ventoy Screen Reader: User Manual',
                     '--metadata', 'lang=en-US',
                     '--output', os.path.join(OUT, 'MANUAL.html')], check=True)
     print(f'The manual is MANUAL.html, made with {pandoc}')

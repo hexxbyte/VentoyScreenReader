@@ -1,4 +1,4 @@
-# VentoyScreenReader
+# Ventoy Screen Reader
 
 An unofficial add-on that speaks the [Ventoy](https://www.ventoy.net) boot menu
 before an operating system starts. It does not require rebuilding Ventoy. It is

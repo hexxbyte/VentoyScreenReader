@@ -1,5 +1,5 @@
 <#
-Installs or updates the Ventoy boot screen reader on an existing Ventoy drive.
+Installs or updates the Ventoy Screen Reader on an existing Ventoy drive.
 It does not partition or format anything.
 
 Normal use:   Install.cmd   (then follow the questions)
@@ -8,7 +8,7 @@ Folder mode, for testing:   Install.ps1 -BootRoot DIR -DataRoot DIR -Yes
 param(
     [string]$BootRoot,
     [string]$DataRoot,
-    [string]$BackupDir = (Join-Path $HOME 'VentoyScreenReader-backups'),
+    [string]$BackupDir = (Join-Path $HOME 'Ventoy Screen Reader backups'),
     [switch]$Yes
 )
 . (Join-Path $PSScriptRoot 'Common.ps1')

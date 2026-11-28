@@ -1,4 +1,4 @@
-/* Ventoy boot screen reader (x86-64 UEFI).
+/* Ventoy Screen Reader (x86-64 UEFI).
  *
  * Installed as \EFI\BOOT\BOOTX64.EFI. It loads \EFI\BOOT\AUDIODXE.EFI and
  * SVOX Pico, asks which sound output to use, watches the text console for

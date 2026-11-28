@@ -1,5 +1,5 @@
 <#
-Removes the Ventoy boot screen reader and restores Ventoy's startup file and
+Removes the Ventoy Screen Reader and restores Ventoy's startup file and
 display setting.
 
 Normal use:   Uninstall.cmd

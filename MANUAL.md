@@ -1,4 +1,4 @@
-# Ventoy Boot Screen Reader: User Manual
+# Ventoy Screen Reader: User Manual
 
 This speaks the Ventoy boot menu, before an operating system starts, so you can
 hear the names of your disk images. It is an unofficial add-on and is not part
@@ -36,7 +36,7 @@ The installer does not format or partition anything. Do not use gdisk to make
 the installation work: saving with gdisk converts a normal Ventoy drive to a
 different partition style and may stop it starting.
 
-It saves a backup in your user folder, under VentoyScreenReader-backups.
+It saves a backup in your user folder, under Ventoy Screen Reader backups.
 
 
 ## Starting the computer
