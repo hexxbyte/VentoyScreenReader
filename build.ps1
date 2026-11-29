@@ -234,8 +234,7 @@ try {
     & $python (Join-Path $Root 'reader\build_package.py')
     if ($LASTEXITCODE) { throw 'The build failed. See the messages above.' }
 
-    $built = @(Get-ChildItem -LiteralPath (Join-Path $Root 'dist') -Filter '*.zip')
-    if ($built.Count -ne 1) { throw 'Expected exactly one zip file in dist.' }
+    $built = Get-Item -LiteralPath (Join-Path $Root 'dist\ventoy-screen-reader.zip')
     if ($Test) {
         $failed = @(Invoke-Tests $python)
         if ($failed.Count) {
@@ -244,10 +243,10 @@ try {
     }
     $release = Join-Path $Root 'release'
     New-Item -ItemType Directory -Force $release | Out-Null
-    $zip = Join-Path $release $built[0].Name
-    Copy-Item -LiteralPath $built[0].FullName $zip -Force
+    $zip = Join-Path $release $built.Name
+    Copy-Item -LiteralPath $built.FullName $zip -Force
     $sha = (Get-FileHash -LiteralPath $zip -Algorithm SHA256).Hash.ToLower()
-    [IO.File]::WriteAllText("$zip.sha256", "$sha  $($built[0].Name)`n")
+    [IO.File]::WriteAllText("$zip.sha256", "$sha  $($built.Name)`n")
     Write-Host ''
     Write-Host "Release: $zip"
     Write-Host "SHA-256: $sha"

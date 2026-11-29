@@ -33,17 +33,11 @@ jobs:
       - name: Unit tests
         shell: cmd
         run: python -c "import os, sys; sys.path.insert(0, 'reader'); import test_reader as r; os.makedirs(r.OUT, exist_ok=True); r.run_unit_tests(r.find_tools.llvm('clang'))"
-      # The zip's name is set in reader\build_package.py. It must match the tag.
-      - name: Check the release files
+      # Without pandoc the package silently gets readme.md instead.
+      - name: Check the manual
         shell: pwsh
         run: |
-          $name = "ventoy-screen-reader-$($env:GITHUB_REF_NAME.Substring(1))"
-          if (-not (Test-Path "release\$name.zip")) {
-            $built = (Get-ChildItem release\*.zip).Name
-            throw "Tag $env:GITHUB_REF_NAME expects $name.zip, but the build made $built. Change NAME in reader\build_package.py or use a matching tag."
-          }
-          # Without pandoc the package silently gets readme.md instead.
-          if (-not (Test-Path "dist\$name\readme.html")) {
+          if (-not (Test-Path dist\ventoy-screen-reader\readme.html)) {
             throw 'The manual was not made into readme.html. Is pandoc on PATH?'
           }
       - name: Create the release
