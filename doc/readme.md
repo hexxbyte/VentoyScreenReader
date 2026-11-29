@@ -117,7 +117,6 @@ This project's own code is licensed under the MIT License.
 In the release ZIP:
 
 - `LICENSE.txt` contains this project's license.
-- The source folder contains this project's code.
 - The `LICENSES/` folder contains the licenses for third-party components.
 
 Third-party components retain their respective licenses:

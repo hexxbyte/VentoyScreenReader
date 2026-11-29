@@ -82,7 +82,6 @@ def main():
                     f'"%~dp0{script}.ps1"\n'
                     'echo.\npause\n')
     copy(os.path.join(SRC, 'LICENSE.txt'), 'LICENSE.txt')
-    copy(os.path.join(SRC, 'LICENSE.txt'), 'source', 'LICENSE.txt')
     copy(os.path.join(ROOT, 'pico-src', 'pico', 'lib', 'NOTICE'),
          'LICENSES', 'SVOX-Pico-NOTICE.txt')
     copy(os.path.join(ROOT, 'pico-src', 'pico_resources', 'NOTICE'),
@@ -91,28 +90,6 @@ def main():
          'LICENSES', 'OpenCorePkg-LICENSE.txt')
     copy(os.path.join(ROOT, 'opencore-release', 'EDK2-License.txt'),
          'LICENSES', 'EDK2-License.txt')
-    # Our own code, in the same folder layout the build scripts expect.
-    for folder, names in {
-        'reader': ['reader.c', 'controls.h', 'message.h', 'speakable.h',
-                   'test_controls.c', 'test_message.c', 'test_speakable.c',
-                   'test_reader.py', 'test_long.py', 'test_menus.py', 'test_boot.py',
-                   'test_textmode.py', 'test_controls_vm.py', 'test_release.py',
-                   'test_installer.py', 'pico_sequence.c', 'compare.py',
-                   'build_package.py', 'ventoy.json'],
-        'logger': ['highlight.h', 'make_vm_disk.py'],
-        'uefi-speech': ['pico_libc.c', 'voices.s'],
-        'pico-test': ['compat/endian.h'],
-        'package-src': ['Common.ps1', 'Install.ps1', 'Uninstall.ps1', 'LICENSE.txt'],
-    }.items():
-        for name in names:
-            copy(os.path.join(ROOT, folder, name), 'source', folder, name)
-    for name in ('README.md', 'build.cmd', 'build.ps1',
-                 'find_tools.py', 'find_tools.ps1'):
-        copy(os.path.join(ROOT, name), 'source', name)
-    copy(os.path.join(ROOT, 'doc', 'readme.md'), 'source', 'doc', 'readme.md')
-    include = os.path.join(ROOT, 'uefi-speech', 'include')
-    for name in os.listdir(include):
-        copy(os.path.join(include, name), 'source', 'uefi-speech', 'include', name)
 
     sums = []
     for name in ('files/BOOTX64.EFI', 'files/AUDIODXE.EFI', 'Install.ps1',
