@@ -30,7 +30,7 @@ These instructions are for Windows. Run all commands from the repository's root 
 build.cmd
 ```
 
-This downloads the speech engine, audio driver, and license files, builds the reader, and places the release ZIP and its SHA-256 checksum in `release/`.
+This downloads the speech engine, audio driver, and license files, builds the reader, and places the release ZIP in `release/`.
 
 An existing ZIP in that folder is replaced. This command does not run tests or publish anything.
 
@@ -48,7 +48,7 @@ The test build also downloads Ventoy and Alpine Linux. After building, it runs t
 
 Tests can take a while to complete. A failing test does not prevent the remaining tests from running.
 
-The ZIP and SHA-256 checksum in `release/` are updated only if every test passes. Otherwise, the existing release files are left untouched, and the newly built ZIP is placed in `dist/`.
+The ZIP in `release/` is updated only if every test passes. Otherwise, the existing release ZIP is left untouched, and the newly built ZIP is placed in `dist/`.
 
 ### Manual Selection Format
 

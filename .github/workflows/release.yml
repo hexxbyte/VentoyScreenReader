@@ -45,6 +45,6 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          $files = @(Get-ChildItem release\*.zip, release\*.sha256 | ForEach-Object FullName)
+          $files = @(Get-ChildItem release\*.zip | ForEach-Object FullName)
           $options = @('--verify-tag', '--generate-notes', '--title', $env:GITHUB_REF_NAME)
           gh release create $env:GITHUB_REF_NAME @files @options

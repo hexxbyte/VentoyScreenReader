@@ -246,7 +246,6 @@ try {
     $zip = Join-Path $release $built.Name
     Copy-Item -LiteralPath $built.FullName $zip -Force
     $sha = (Get-FileHash -LiteralPath $zip -Algorithm SHA256).Hash.ToLower()
-    [IO.File]::WriteAllText("$zip.sha256", "$sha  $($built.Name)`n")
     Write-Host ''
     Write-Host "Release: $zip"
     Write-Host "SHA-256: $sha"
