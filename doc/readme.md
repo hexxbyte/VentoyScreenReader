@@ -1,121 +1,130 @@
 # Ventoy Screen Reader: User Manual
 
-This speaks the Ventoy boot menu, before an operating system starts, so you can
-hear the names of your disk images. It is an unofficial add-on and is not part
-of Ventoy.
+The Ventoy Screen Reader speaks the Ventoy boot menu before an operating system starts, allowing you to hear the names of your disk images.
 
-IMPORTANT: Use a spare USB drive, and keep another way to start your computer.
+It is an unofficial add-on and is not part of the Ventoy project.
 
+Important: Use a spare USB drive, and make sure you have another way to start your computer.
 
-## What you need
+## What You Need
 
-- A computer with a 64-bit Intel or AMD processor that starts in UEFI mode.
-  Older BIOS (legacy) starting and ARM computers will not work.
-- Secure Boot turned off. If the computer runs Windows with BitLocker, find
-  your BitLocker recovery key before changing firmware settings.
-- Sound hardware that works with the Intel HD Audio driver included here.
-  Many computers may not. USB, Bluetooth and HDMI audio are not tested. Some
-  laptops need extra driver settings, which this version does not offer.
-- A USB drive that already has Ventoy on it. Get Ventoy from
-  <https://www.ventoy.net> and install it first. Installing Ventoy erases the
-  drive. Tested with Ventoy 1.1.18.
-- A Windows computer to run the installer.
+- A compatible computer: A computer with a 64-bit Intel or AMD processor that boots in UEFI mode. Legacy BIOS and ARM computers are not supported.
+- Secure Boot disabled: Secure Boot must be turned off. If your computer runs Windows with BitLocker enabled, make sure you have your BitLocker recovery key before changing firmware settings.
+- Compatible audio hardware: Sound hardware supported by the Intel HD Audio driver included with the screen reader. Many computers may not be compatible. USB, Bluetooth, and HDMI audio are not supported. Some laptops require additional driver settings that this version does not provide.
+- A Ventoy USB drive: Install [Ventoy](https://www.ventoy.net) on a USB drive before installing the screen reader. Installing Ventoy erases the drive. The screen reader has been tested with Ventoy 1.1.18.
+- A Windows computer: Required to run the installer.
 
+## Installation
 
-## Install
+1. Download the screen reader's release ZIP file.
+2. Extract the entire ZIP file to a folder on a Windows computer.
+3. Connect your Ventoy USB drive.
+4. Run `Install.cmd`. If Windows cannot assign a drive letter to one of the partitions, run the installer as administrator.
+5. Select the USB drive by number. Carefully check its name and size before proceeding.
+6. Type `YES` to confirm the installation.
+7. Safely eject the USB drive.
 
-1. Download the screen reader's release zip file, not a copy of the source
-   code. Extract the whole zip file to a folder on a Windows computer.
-2. Plug in the Ventoy USB drive.
-3. Run Install.cmd. If Windows will not give a partition a drive letter, run
-   it as administrator.
-4. Choose the drive by number, check its name and size, then type YES.
-5. Safely eject the drive.
+Important: The installer does not format or repartition your USB drive. Do not use `gdisk` to make the installation work. Saving changes with `gdisk` may prevent it from booting.
 
-The installer does not format or partition anything. Do not use gdisk to make
-the installation work: saving with gdisk converts a normal Ventoy drive to a
-different partition style and may stop it starting.
+The installer saves a backup in your Windows user folder, under `Ventoy Screen Reader backups`.
 
-It saves a backup in your user folder, under Ventoy Screen Reader backups.
+## Starting Your Computer
 
+Boot from the USB drive, usually by opening your computer's boot menu using its boot menu key.
 
-## Starting the computer
+### Selecting an Audio Output
 
-Start from the USB drive, usually through the computer's boot menu key.
+If your computer has multiple sound outputs, the screen reader announces each available output in turn, starting with the speakers.
 
-If the computer has more than one sound output, each one is announced in turn,
-speakers first. When you hear the one you want, press Enter. The next output
-starts five seconds after the speech ends. Each output is announced once. If
-you do not choose one, the first output offered is used and Ventoy starts. You
-are asked every time. With only one output, there is no question.
+When you hear the output you want to use, press Enter to select it.
 
-If you hear nothing for two minutes, the driver may not work with this
-computer. To get back, turn the computer off, remove the USB drive, and start
-again. This works if you did not change the computer's usual boot order.
+- The next output is announced five seconds after the previous announcement finishes.
+- Each output is announced only once.
+- If you do not make a selection, the first available output is used and Ventoy starts automatically.
+- You are asked to select an output each time you start the computer.
+- If only one output is available, no selection is necessary.
 
+### If You Hear Nothing
 
-## Keys
+If you hear nothing for two minutes, the audio driver may not be compatible with your computer.
 
-- Control, pressed by itself: stop speaking. Some computers' firmware may not
-  report this key by itself.
-- Minus: quieter.
-- Equals or plus: louder. There are ten levels. The start level is 7.
-  The volume is not remembered after restarting.
-- 9: speak more slowly.
-- 0: speak faster. There are ten speeds. The start speed is 3, which is the
-  voice's normal speed. Speed 1 is the slowest and speed 10 is the fastest.
-  The speed is not remembered after restarting.
-- All other keys work as usual in Ventoy.
+## Keyboard Controls
 
-Because minus, equals, plus, 9 and 0 are used by the reader, you cannot type
-them on boot screens while it is running. This includes 9 and 0 on a number
-pad. There is no repeat key yet.
+| Key | Action |
+|---|---|
+| `Control` (pressed by itself) | Stops speech. Some computers' firmware may not report this key when pressed by itself. |
+| `-` (Minus) | Decreases volume. |
+| `=` or `+` | Increases volume. |
+| `9` | Decreases speech speed. |
+| `0` | Increases speech speed. |
+| All other keys | Work normally in Ventoy. |
 
+### Volume
 
-## Things to know
+There are ten volume levels. The default level is 7.
 
-- Only Ventoy's text mode can be read. The installer turns it on. If the menu
-  is silent for about 20 seconds, the reader suggests pressing F7.
-- Speech stops when an operating system takes over. That system or installer
-  needs its own screen reader. Some images show silent graphical menus.
-- The F1 Help screen is long. Control stops it. Press Escape to leave Help.
-- At the message that ventoy_grub.cfg does not exist, press Enter.
-- After an image fails to start, Ventoy may ignore keys for about half a
-  minute before it returns to the menu.
-- The voice is US English. Other languages are not read properly.
-- Password prompts, file checksum screens and many boot images are not tested.
+Volume settings are not saved after restarting the computer.
 
+### Speech Speed
 
-## After updating Ventoy
+There are ten speed levels:
 
-An update replaces the screen reader's startup file. Run Install.cmd again.
+- Level 1: Slowest.
+- Level 3: Default, the voice's normal speed.
+- Level 10: Fastest.
 
+Speech speed settings are not saved after restarting the computer.
 
-## Uninstall
+Note: The Minus, Equals, Plus, 9, and 0 keys are reserved for the screen reader. You cannot use them to type on boot screens while the reader is running. This also applies to 9 and 0 on the numeric keypad.
 
-Run Uninstall.cmd, choose the drive, and type YES. It restores Ventoy's startup
-file and your earlier display setting.
+There is currently no key-repeat functionality.
 
+## Things to Know
 
-## If installation is interrupted
+- Text mode only: The screen reader can read only Ventoy's text mode. The installer enables it automatically. If the menu remains silent for about 20 seconds, the reader suggests pressing `F7`.
+- Speech ends when an operating system starts: Once an operating system takes over, the screen reader stops working. The operating system or installer must provide its own screen reader. Some disk images display graphical menus that cannot be read.
+- F1 Help screen: The Help screen contains a long announcement. Press `Control` to stop speaking and `Escape` to leave the Help screen.
+- Missing configuration file: If Ventoy displays a message saying that `ventoy_grub.cfg` does not exist, press `Enter` to continue.
+- Failed boot attempts: After an image fails to start, Ventoy may temporarily ignore keyboard input for approximately 30 seconds before returning to the menu.
+- Language: The voice uses US English. Other languages are not read correctly.
 
-Run Install.cmd or Uninstall.cmd again. If the drive does not start, use
-Ventoy's official program and choose Update (not Install). Update keeps your
-disk images.
+## After Updating Ventoy
 
+Updating Ventoy replaces the screen reader's startup file.
 
-## Licenses and source
+After updating Ventoy, run `Install.cmd` again to reinstall the screen reader.
 
-This add-on's own code is under the MIT License. In the release zip, see
-LICENSE.txt; the code is in the source folder. The parts below keep their own
-licenses; see the LICENSES folder in the release zip.
+## Uninstalling
 
-- SVOX Pico speech engine and US English voice data: Apache License 2.0.
-  Source: <https://github.com/ihuguet/picotts>
-  commit 21089d223e177ba3cb7e385db8613a093dff74b5 (engine source unchanged).
-- AudioDxe audio driver, unchanged prebuilt file from OpenCorePkg 1.0.8:
-  <https://github.com/acidanthera/OpenCorePkg>
-  It is built with EDK II (<https://github.com/tianocore/edk2>); its license is
-  included as EDK2-License.txt.
+1. Run `Uninstall.cmd`.
+2. Select the USB drive.
+3. Type `YES` to confirm.
+
+The uninstaller restores Ventoy's original startup file and your previous display setting.
+
+## If Installation Is Interrupted
+
+If installation or uninstallation is interrupted, run `Install.cmd` or `Uninstall.cmd` again.
+
+If the USB drive no longer boots, use Ventoy's official program and select Update, not Install.
+
+Updating Ventoy preserves your existing disk images.
+
+## Licenses and Source Code
+
+This project's own code is licensed under the MIT License.
+
+In the release ZIP:
+
+- `LICENSE.txt` contains this project's license.
+- The source folder contains this project's code.
+- The `LICENSES/` folder contains the licenses for third-party components.
+
+Third-party components retain their respective licenses:
+
+- SVOX Pico speech engine and US English voice data: Apache License 2.0.  
+  Source: [picotts](https://github.com/ihuguet/picotts), commit `21089d223e177ba3cb7e385db8613a093dff74b5`. The engine source is unchanged.
+
+- AudioDxe audio driver: Unmodified prebuilt file from [OpenCorePkg](https://github.com/acidanthera/OpenCorePkg) 1.0.8. It is built using [EDK II](https://github.com/tianocore/edk2). The corresponding license is included in the release ZIP as `EDK2-License.txt`.
 
 Ventoy itself is not included.
