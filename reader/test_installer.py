@@ -16,7 +16,7 @@ import types
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
-PACKAGE = os.path.join(ROOT, 'dist', 'ventoy-screen-reader-0.1-test')
+PACKAGE = os.path.join(ROOT, 'dist', 'ventoy-screen-reader-0.1')
 WORK = os.path.join(HERE, 'build', 'installer')
 failures = 0
 

@@ -12,7 +12,7 @@ import time
 import test_long
 import test_reader as reader
 
-FILES = os.path.join(reader.ROOT, 'dist', 'ventoy-screen-reader-0.1-test', 'files')
+FILES = os.path.join(reader.ROOT, 'dist', 'ventoy-screen-reader-0.1', 'files')
 failures = 0
 
 

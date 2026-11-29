@@ -1,7 +1,7 @@
 """Builds the release reader (no debug port output) and assembles the package.
 No tests are run. Run build.cmd in the top folder to also get the downloads.
 
-Output: dist\\ventoy-screen-reader-0.1-test\\ and the matching .zip file.
+Output: dist\\ventoy-screen-reader-0.1\\ and the matching .zip file.
 """
 import hashlib
 import os
@@ -12,7 +12,7 @@ import zipfile
 import test_reader as reader
 
 ROOT = reader.ROOT
-NAME = 'ventoy-screen-reader-0.1-test'
+NAME = 'ventoy-screen-reader-0.1'
 DIST = os.path.join(ROOT, 'dist')
 OUT = os.path.join(DIST, NAME)
 SRC = os.path.join(ROOT, 'package-src')

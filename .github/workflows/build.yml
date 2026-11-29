@@ -17,6 +17,14 @@ jobs:
       - uses: actions/setup-python@v7
         with:
           python-version: '3.13'
+      # The runner has no pandoc, which makes the manual into readme.html.
+      # The install does not change PATH for later steps, so add the folder.
+      - name: Install pandoc
+        shell: pwsh
+        run: |
+          choco install pandoc --yes --no-progress
+          if ($LASTEXITCODE) { throw 'Could not install pandoc.' }
+          Add-Content $env:GITHUB_PATH "$env:ProgramFiles\Pandoc"
       # build.ps1 checks every download against its SHA-256, cached or not.
       - uses: actions/cache@v6
         with:
