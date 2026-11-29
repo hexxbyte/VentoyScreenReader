@@ -5,7 +5,7 @@ before an operating system starts. It does not require rebuilding Ventoy. It is
 not part of the Ventoy project.
 
 **This file is for developers.** To install and use the screen reader, read the
-[user manual](MANUAL.md).
+[user manual](doc/readme.md).
 
 ## How it works
 
@@ -18,6 +18,7 @@ through the AudioDxe driver, and then lets Ventoy run as usual.
 
 | Folder | Contents |
 |---|---|
+| `doc` | The user manual |
 | `reader` | The screen reader, packaging script and tests |
 | `package-src` | Installer, uninstaller and the license text for the release |
 | `uefi-speech` | What SVOX Pico needs to run under UEFI, and a speech test |
@@ -53,7 +54,7 @@ of them pass; otherwise they are left as they were, and the new zip is in
 `dist/`.
 
 If `pandoc.exe` is in a folder on your PATH, the user manual goes in the zip as
-`MANUAL.html`. Otherwise the zip has `MANUAL.md`. Pandoc is not downloaded, and
+`readme.html`. Otherwise the zip has `readme.md`. Pandoc is not downloaded, and
 is not looked for anywhere else. If it is found but the conversion fails, the
 build stops.
 

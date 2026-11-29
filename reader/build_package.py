@@ -39,18 +39,18 @@ def find_pandoc():
 def add_manual():
     """The manual goes in the release as HTML if pandoc is on PATH, and
     otherwise as the Markdown file."""
-    source = os.path.join(ROOT, 'MANUAL.md')
+    source = os.path.join(ROOT, 'doc', 'readme.md')
     pandoc = find_pandoc()
     if not pandoc:
-        copy(source, 'MANUAL.md')
-        print('pandoc was not found on PATH. The manual is MANUAL.md.')
+        copy(source, 'readme.md')
+        print('pandoc was not found on PATH. The manual is readme.md.')
         return
     # pagetitle names the page without adding a second visible heading.
     subprocess.run([pandoc, source, '--from=markdown', '--to=html5', '--standalone',
                     '--metadata', 'pagetitle=Ventoy Screen Reader: User Manual',
                     '--metadata', 'lang=en-US',
-                    '--output', os.path.join(OUT, 'MANUAL.html')], check=True)
-    print(f'The manual is MANUAL.html, made with {pandoc}')
+                    '--output', os.path.join(OUT, 'readme.html')], check=True)
+    print(f'The manual is readme.html, made with {pandoc}')
 
 
 def write_windows_text(text, name):
@@ -106,9 +106,10 @@ def main():
     }.items():
         for name in names:
             copy(os.path.join(ROOT, folder, name), 'source', folder, name)
-    for name in ('README.md', 'MANUAL.md', 'build.cmd', 'build.ps1',
+    for name in ('README.md', 'build.cmd', 'build.ps1',
                  'find_tools.py', 'find_tools.ps1'):
         copy(os.path.join(ROOT, name), 'source', name)
+    copy(os.path.join(ROOT, 'doc', 'readme.md'), 'source', 'doc', 'readme.md')
     include = os.path.join(ROOT, 'uefi-speech', 'include')
     for name in os.listdir(include):
         copy(os.path.join(include, name), 'source', 'uefi-speech', 'include', name)
