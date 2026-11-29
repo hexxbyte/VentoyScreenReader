@@ -1,0 +1,37 @@
+name: Build
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.13'
+      # build.ps1 checks every download against its SHA-256, cached or not.
+      - uses: actions/cache@v6
+        with:
+          path: downloads
+          key: downloads-build-${{ hashFiles('build.ps1') }}
+      # cmd, because Windows PowerShell started from PowerShell 7 can fail to
+      # load its own modules.
+      - name: Build
+        shell: cmd
+        run: .\build.cmd
+      - name: Unit tests
+        shell: cmd
+        run: python -c "import os, sys; sys.path.insert(0, 'reader'); import test_reader as r; os.makedirs(r.OUT, exist_ok=True); r.run_unit_tests(r.find_tools.llvm('clang'))"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: ventoy-screen-reader
+          path: release/
+          if-no-files-found: error

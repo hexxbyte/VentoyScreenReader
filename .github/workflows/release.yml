@@ -1,0 +1,50 @@
+name: Release
+
+# Pushing a tag such as v0.1-test publishes a release, which is public right
+# away. The VM tests are not run here.
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.13'
+      # No download cache: a release fetches everything again.
+      - name: Build
+        shell: cmd
+        run: .\build.cmd
+      - name: Unit tests
+        shell: cmd
+        run: python -c "import os, sys; sys.path.insert(0, 'reader'); import test_reader as r; os.makedirs(r.OUT, exist_ok=True); r.run_unit_tests(r.find_tools.llvm('clang'))"
+      # The zip's name is set in reader\build_package.py. It must match the tag.
+      - name: Check the release files
+        shell: pwsh
+        run: |
+          $name = "ventoy-screen-reader-$($env:GITHUB_REF_NAME.Substring(1))"
+          if (-not (Test-Path "release\$name.zip")) {
+            $built = (Get-ChildItem release\*.zip).Name
+            throw "Tag $env:GITHUB_REF_NAME expects $name.zip, but the build made $built. Change NAME in reader\build_package.py or use a matching tag."
+          }
+          # Without pandoc the package silently gets readme.md instead.
+          if (-not (Test-Path "dist\$name\readme.html")) {
+            throw 'The manual was not made into readme.html. Is pandoc on PATH?'
+          }
+      - name: Create the release
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $files = @(Get-ChildItem release\*.zip, release\*.sha256 | ForEach-Object FullName)
+          $options = @('--verify-tag','--generate-notes', '--title', $env:GITHUB_REF_NAME)
+          # A tag with a hyphen, such as v0.1-test, is marked as a pre-release.
+          if ($env:GITHUB_REF_NAME.Contains('-')) { $options += '--prerelease' }
+          gh release create $env:GITHUB_REF_NAME @files @options
